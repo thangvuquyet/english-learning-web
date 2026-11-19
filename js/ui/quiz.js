@@ -88,7 +88,7 @@ const Quiz = (() => {
       if (t1(item) === 'p1') kids.push(Items.p1Visual(q));
       let pl = null;
       const audioLines = item.lines || (item.type === 'p1' || item.type === 'p2' ? Items.linesOf(q) : null);
-      if (audioLines) { pl = Player.create({ lines: audioLines, seed: q.id || 'x', showText: false, noTranscript: true, gap: 700 }); kids.push(h('div.mt', pl.el)); }
+      if (audioLines) { pl = Player.create({ lines: audioLines, seed: q.set || q.id || 'x', showText: false, noTranscript: true, gap: 700 }); kids.push(h('div.mt', pl.el)); }
       else if (item.audio) kids.push(h('div.row', { style: { justifyContent: item.word ? 'flex-start' : 'center', margin: '4px 0 18px' } }, UI.audioBtn(item.audio, { size: 'lg' }), item.slowAudio !== false ? UI.audioBtn(item.audio, { rate: .7, title: 'Nghe chậm' }) : null));
       if (item.word) kids.push(h('div', { style: { marginBottom: '20px' } }, h('div.q-word', item.word), item.sub ? h('div.ipa', { style: { fontSize: '17px', marginTop: '4px' } }, item.sub) : null));
       if (item.sent) {

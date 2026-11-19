@@ -52,9 +52,9 @@ App.register('home', {
         h('div',
           h('div.eyebrow', { style: { color: '#AEB7DD' } }, hasPred ? 'Điểm TOEIC dự đoán' : 'Bắt đầu từ đây'),
           hasPred ? h('div.row', { style: { alignItems: 'baseline', marginTop: '6px', gap: '4px' } }, scoreEl, h('small', { style: { color: '#9AA4CF', fontWeight: 600 } }, '± ' + pr.spread))
-            : h('h2', { style: { fontSize: '26px', fontWeight: 800, marginTop: '8px', maxWidth: '460px', lineHeight: 1.25 } }, 'Làm bài kiểm tra đầu vào 25 phút để app dự đoán điểm và xếp lộ trình cho ' + p.name),
+            : h('h2', { style: { fontSize: '26px', fontWeight: 800, marginTop: '8px', maxWidth: '460px', lineHeight: 1.25 } }, 'Làm bài kiểm tra đầu vào 25 phút để app dự đoán điểm và xếp lộ trình cho ' + U.short(p.name)),
           hasPred ? h('div.row.wrap.mt8', h('span.band', { style: { '--c': Score.band(T).color } }, h('i'), Score.band(T).vi), hist.length > 2 ? UI.sparkline(hist.slice(-20), { w: 110, h: 26 }) : null) : null),
-        h('div', { style: { marginRight: '-6px', marginTop: '-6px' } }, Art.mascot(Art.kindOf(p.id), hasPred && T >= target ? 'wow' : 'happy', 'sm'))),
+        h('div', { style: { marginRight: '-6px', marginTop: '-6px' } }, Art.mascot(Art.kindOf(p.id), hasPred && T >= target ? 'cheer' : 'happy', 'sm'))),
       hasPred ? h('div.lr',
         h('div', h('div.k', h('span', 'Listening'), h('b', pr.L + ' / 495')), UI.bar(pr.L / 495, 'dark')),
         h('div', h('div.k', h('span', 'Reading'), h('b', pr.R + ' / 495')), UI.bar(pr.R / 495, 'dark R'))) : null,
@@ -97,8 +97,8 @@ App.register('home', {
     const pToday = (pv.days && pv.days[U.dayKey()]) || 0;
     const inbox = Store.inbox(p.id).filter(n => !n.read);
     const partnerCard = h('div.card',
-      h('div.card-h', Art.avatar(oid, 'md', { ring: true, dot: pToday > 0 }), h('div', h('h3', pv.name), h('div.small.muted', pv.src === 'empty' ? 'Chưa có tiến độ' : pv.src === 'snap' ? 'Cập nhật ' + U.ago(pv.at) : 'Cùng máy này')), h('button.r.icon-btn.sm', { onclick: () => App.go('couple'), title: 'Mở Đôi ta' }, ic('chevron'))),
-      pv.src === 'empty' ? h('p.small.muted', 'Khi ' + pv.name + ' học trên máy khác, nhờ ' + pv.name + ' gửi mã tiến độ trong mục Đôi ta để hai người so tiến độ.')
+      h('div.card-h', Art.avatar(oid, 'md', { ring: true, dot: pToday > 0 }), h('div', h('h3', U.short(pv.name)), h('div.small.muted', pv.src === 'empty' ? 'Chưa có tiến độ' : pv.src === 'snap' ? 'Cập nhật ' + U.ago(pv.at) : 'Cùng máy này')), h('button.r.icon-btn.sm', { onclick: () => App.go('couple'), title: 'Mở Đôi ta' }, ic('chevron'))),
+      pv.src === 'empty' ? h('p.small.muted', 'Khi ' + U.short(pv.name) + ' học trên máy khác, nhờ ' + U.short(pv.name) + ' gửi mã tiến độ trong mục Đôi ta để hai người so tiến độ.')
         : h('div.grid.g3', { style: { gap: '8px' } },
           h('div.stat', h('div.v', { style: { fontSize: '20px' } }, pToday), h('div.k', 'XP hôm nay')),
           h('div.stat', h('div.v', { style: { fontSize: '20px' } }, (pv.streak && pv.streak.n) || 0), h('div.k', 'Ngày liên tiếp')),
@@ -108,7 +108,7 @@ App.register('home', {
     if (inbox.length) { inbox.forEach(n => n.read = true); Store.save(); }
 
     const head = h('div.page-head',
-      h('div', h('div.eyebrow', new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' })), h('h1', U.greet() + ', ' + p.name)),
+      h('div', h('div.eyebrow', new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' })), h('h1', U.greet() + ', ' + U.short(p.name))),
       days != null && days >= 0 ? h('span.pill.lg.dark', ic('calendar'), days === 0 ? 'Hôm nay thi' : 'Còn ' + days + ' ngày tới ngày thi') : null);
     root.appendChild(head);
     root.appendChild(h('div.layout',

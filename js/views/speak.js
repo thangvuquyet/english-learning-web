@@ -86,7 +86,7 @@ const SpeakUI = (() => {
       box.appendChild(h('div.row.mt', h('button.btn.secondary', { onclick: () => App.go('speak', 'shadow?r=' + Date.now()) }, ic('shuffle'), 'Đổi bài khác')));
       return;
     }
-    const lines = st.lines.flatMap(([who, text]) => (text.match(/[^.!?]+[.!?]+["']?/g) || [text]).map(t => ({ who, text: t.trim() })));
+    const lines = st.lines.flatMap(([who, text]) => Voices.sentences(text).map(t => ({ who, text: t })));
     const castMap = Speech.cast(U.uniq(lines.map(l => l.who)), st.id);
     const rows = lines.map((l, k) => {
       const chip = h('span.pill', '—');

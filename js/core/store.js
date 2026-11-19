@@ -1,8 +1,8 @@
 const Store = (() => {
   const KEY = 'pawlish-v1';
   const MEMBERS = {
-    meo: { id: 'meo', animal: 'cat', name: 'Mèo', color: '#F08A24', soft: '#FFF1E3', deep: '#B85F0C' },
-    cho: { id: 'cho', animal: 'dog', name: 'Chó', color: '#7B5CE6', soft: '#F1EDFD', deep: '#5136B8' }
+    meo: { id: 'meo', animal: 'cat', name: 'Huyền Anh Hoàng', color: '#F08A24', soft: '#FFF1E3', deep: '#B85F0C' },
+    cho: { id: 'cho', animal: 'dog', name: 'Quyết Thắng Vũ', color: '#7B5CE6', soft: '#F1EDFD', deep: '#5136B8' }
   };
   const IDS = ['meo', 'cho'];
   let db = null;
@@ -16,7 +16,7 @@ const Store = (() => {
       profiles: { meo: blank('meo'), cho: blank('cho') },
       snaps: { meo: null, cho: null },
       notes: [],
-      settings: { rate: 1, accent: 'mix', voice: '', sound: true, motion: true, navMini: false, speakOn: true, showIPA: true, autoNext: true, p5timer: true, aiKey: '', aiModel: 'claude-opus-5-5' }
+      settings: { rate: 1, accent: 'mix', voice: '', sound: true, motion: true, navMini: false, clips: true, theme: 'auto', speakOn: true, showIPA: true, autoNext: true, p5timer: true, aiKey: '', aiModel: 'claude-opus-5-5' }
     };
   }
   function blank(id) {
@@ -40,6 +40,7 @@ const Store = (() => {
     const f = fresh();
     db.settings = Object.assign({}, f.settings, db.settings || {});
     db.snaps = Object.assign({ meo: null, cho: null }, db.snaps || {});
+    for (const id of IDS) { const pp = db.profiles[id]; if (pp && (!pp.name || pp.name === 'Mèo' || pp.name === 'Chó')) pp.name = MEMBERS[id].name; }
     db.notes = db.notes || [];
     for (const id of IDS) {
       const p = db.profiles[id] || blank(id);

@@ -5,9 +5,9 @@ App.register('dictation', {
     const p = Store.P();
     const LV = {
       short: { t: 'Câu ngắn', d: 'Câu hỏi và câu đáp Part 2, 6–12 từ', icon: 'message', src: () => Bank.singles[2].flatMap(q => [{ text: q.q, who: 'W' }, { text: q.opts[q.ans], who: 'M' }]) },
-      conv: { t: 'Hội thoại', d: 'Từng lượt lời trong Part 3', icon: 'chat', src: () => Bank.sets[3].flatMap(s => s.lines.map(l => ({ text: l[1], who: l[0] }))) },
-      talk: { t: 'Bài nói', d: 'Từng câu trong thông báo, tin nhắn Part 4', icon: 'megaphone', src: () => Bank.sets[4].flatMap(s => s.lines.flatMap(l => (l[1].match(/[^.!?]+[.!?]+/g) || [l[1]]).map(t => ({ text: t.trim(), who: l[0] })))) },
-      vocab: { t: 'Câu ví dụ từ vựng', d: 'Câu chứa từ TOEIC bạn đã học', icon: 'cards', src: () => D.words.filter(w => p.cards[w.id] && w.ex).map(w => ({ text: w.ex, who: 'N' })) }
+      conv: { t: 'Hội thoại', d: 'Từng lượt lời trong Part 3', icon: 'chat', src: () => Bank.sets[3].flatMap(s => s.lines.map(l => ({ text: l[1], who: l[0], key: Voices.key(l[0], s.id) }))) },
+      talk: { t: 'Bài nói', d: 'Từng câu trong thông báo, tin nhắn Part 4', icon: 'megaphone', src: () => Bank.sets[4].flatMap(s => s.lines.flatMap(l => Voices.sentences(l[1]).map(t => ({ text: t, who: l[0], key: Voices.key(l[0], s.id) })))) },
+      vocab: { t: 'Câu ví dụ từ vựng', d: 'Câu chứa từ TOEIC bạn đã học', icon: 'cards', src: () => D.words.filter(w => p.cards[w.id] && w.ex).map(w => ({ text: w.ex, who: 'N', key: Voices.defaultKey(w.ex) })) }
     };
     const lv = LV[params[0]];
     if (!lv) {
@@ -27,8 +27,8 @@ App.register('dictation', {
     const bar = UI.bar(0, 'thick');
     const stage = h('div');
     root.appendChild(h('div.runner', h('div.run-head', h('button.icon-btn.ghost', { onclick: () => App.go('dictation'), title: 'Thoát' }, ic('x')), bar, h('span.cnt', lv.t)), stage));
-    const castMap = Speech.cast(['W', 'M', 'N'], 'dict' + Date.now());
-    const say = (t, r) => Speech.speak(t, { cast: castMap[items[i].who || 'N'], rate: r });
+    const castMap = Speech.cast(['W', 'M', 'N'], 'dict');
+    const say = (t, r) => Speech.speak(t, { cast: castMap[items[i].who || 'N'], key: items[i].key, rate: r });
     function keys(t) { return Phon.tokenize(t).flatMap(x => x.keys); }
     function draw() {
       U.clear(stage);

@@ -5,7 +5,7 @@ const UI = (() => {
   function accentCast(acc) {
     const list = Speech.enVoices();
     const m = list.find(x => x.accent === acc) || (acc === 'UK' ? list.find(x => x.accent === 'AU') : null);
-    return m ? { v: m.v, pitch: 1 } : null;
+    return { v: m ? m.v : null, pitch: 1, key: acc + '-F' };
   }
   function audioBtn(text, opts = {}) {
     const b = h('button.audio' + (opts.size ? '.' + opts.size : ''), { type: 'button', 'aria-label': 'Nghe', title: opts.title || 'Nghe' }, ic('volume'));
@@ -53,7 +53,7 @@ const UI = (() => {
     ['Học', [['vocab', 'cards', 'Từ vựng'], ['grammar', 'blocks', 'Ngữ pháp']]],
     ['Luyện', [['listen', 'headphones', 'Listening'], ['read', 'book', 'Reading'], ['speak', 'mic', 'Phát âm & Nói'], ['mistakes', 'target', 'Sổ lỗi sai']]],
     ['Thi', [['tests', 'exam', 'Thi thử']]],
-    ['Đôi ta', [['couple', 'users', 'Mèo & Chó'], ['stats', 'chart', 'Thống kê']]],
+    ['Đôi ta', [['couple', 'users', 'Cùng nhau'], ['stats', 'chart', 'Thống kê']]],
     [null, [['settings', 'sliders', 'Cài đặt']]]
   ];
   const ACTIVE = { home: 'home', path: 'path', vocab: 'vocab', topic: 'vocab', learn: 'vocab', review: 'vocab', words: 'vocab', grammar: 'grammar', gram: 'grammar', listen: 'listen', dictation: 'listen', read: 'read', speak: 'speak', mistakes: 'mistakes', redo: 'mistakes', practice: 'listen', tests: 'tests', exam: 'tests', result: 'tests', couple: 'couple', stats: 'stats', settings: 'settings', train: 'listen', strat: 'path', unitcheck: 'path' };
@@ -72,7 +72,7 @@ const UI = (() => {
     const pv = Store.view(pid);
     const pToday = pv.days && pv.days[U.dayKey()] || 0;
     const inner = h('div.side-in',
-      h('div.side-brand', Art.brandMark(36), h('div.side-hide', h('b', 'Pawlish'), h('small', 'TOEIC 800–900 · Mèo & Chó'))),
+      h('div.side-brand', Art.brandMark(36), h('div.side-hide', h('b', 'Pawlish'), h('small', 'TOEIC Listening & Reading'))),
       h('button.side-who', { onclick: switcher, title: 'Đổi người học' }, Art.avatar(p.id, 'md'), h('div.grow.side-hide', h('div.nm', p.name), h('div.sub', 'Mục tiêu ' + p.target + '+')), h('span.side-hide', ic('swap'))));
     NAV.forEach(([label, items]) => {
       if (label) inner.appendChild(h('div.side-group-l', label));
@@ -93,6 +93,13 @@ const UI = (() => {
     document.body.classList.toggle('nav-mini', s.navMini);
     side(App.current ? App.current.name : 'home');
   }
+  function toggleTheme() {
+    const s = Store.settings();
+    s.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    Store.save(true);
+    App.applyTheme();
+    topbar(App.TITLES[App.current ? App.current.name : 'home'] || 'Pawlish');
+  }
   function topbar(title, crumb) {
     const bar = document.getElementById('topbar');
     clear(bar);
@@ -102,6 +109,8 @@ const UI = (() => {
     bar.append(
       h('div.tb-title', Art.brandMark(30), h('h1', title || 'Pawlish'), crumb ? h('span.crumb', crumb) : null),
       h('div.tb-right',
+        h('button.tb-search', { onclick: () => Palette.open(), title: 'Tìm nhanh (Ctrl K hoặc /)' }, ic('search'), h('span', 'Tìm nhanh'), h('kbd', 'Ctrl K')),
+        h('button.icon-btn.sm', { onclick: toggleTheme, title: 'Chế độ sáng, tối', 'aria-label': 'Đổi chế độ sáng tối' }, ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')),
         h('span.tb-chip.flame' + (sv.today ? '' : '.off'), { title: sv.today ? 'Chuỗi ngày học' : 'Học hôm nay để giữ chuỗi' }, ic('flame'), sv.n),
         h('span.tb-chip.xp', { title: 'Tổng XP' }, ic('star'), p.xp.toLocaleString('vi-VN')),
         h('span.tb-chip.goal', { title: `Mục tiêu hôm nay: ${Store.todayXP(p)}/${p.goal} XP` }, ring(g, { size: 28, stroke: 4, color: g >= 1 ? 'var(--ok)' : 'var(--brand)', label: '' }), h('span', Math.min(100, Math.round(g * 100)) + '%')),
@@ -120,7 +129,7 @@ const UI = (() => {
     FX.modal(close => h('div',
       h('div.row', Art.avatar(p.id, 'lg', { ring: true }), h('div', h('h2', { style: { margin: 0 } }, p.name), h('div.muted.small', 'Cấp ' + Store.levelOf(p.xp) + ' · ' + p.xp.toLocaleString('vi-VN') + ' XP · mục tiêu ' + p.target))),
       h('div.list.mt',
-        h('button.li', { onclick: () => { close(); switcher(); } }, h('span.tile-ic.sm', ic('swap')), h('div.grow', h('div.t', 'Đổi người học'), h('div.d', 'Chuyển sang ' + Store.get(Store.otherId()).name)), ic('chevron', 'chev')),
+        h('button.li', { onclick: () => { close(); switcher(); } }, h('span.tile-ic.sm', ic('swap')), h('div.grow', h('div.t', 'Đổi người học'), h('div.d', 'Chuyển sang ' + U.short(Store.get(Store.otherId()).name))), ic('chevron', 'chev')),
         h('button.li', { onclick: () => { close(); App.go('stats'); } }, h('span.tile-ic.sm', ic('chart')), h('div.grow', h('div.t', 'Thống kê')), ic('chevron', 'chev')),
         h('button.li', { onclick: () => { close(); App.go('mistakes'); } }, h('span.tile-ic.sm', ic('target')), h('div.grow', h('div.t', 'Sổ lỗi sai')), ic('chevron', 'chev')),
         h('button.li', { onclick: () => { close(); App.go('settings'); } }, h('span.tile-ic.sm', ic('sliders')), h('div.grow', h('div.t', 'Cài đặt')), ic('chevron', 'chev')))));
@@ -131,7 +140,7 @@ const UI = (() => {
       h('p.muted', 'Mỗi người có tiến độ, lộ trình và điểm dự đoán riêng.'),
       h('div.pick-grid.mt', Store.IDS.map(id => {
         const p = Store.get(id), m = Store.member(id);
-        return h('button.prof-card' + (Store.db.active === id ? '.on' : ''), { style: { '--c': m.color, '--cs': m.soft }, onclick: () => { Store.setActive(id); close(); FX.sfx.pop(); App.refresh(); FX.toast('Xin chào ' + p.name); } },
+        return h('button.prof-card' + (Store.db.active === id ? '.on' : ''), { style: { '--c': m.color, '--cs': m.soft }, onclick: () => { Store.setActive(id); close(); FX.sfx.pop(); App.refresh(); FX.toast('Xin chào ' + U.short(p.name)); } },
           Art.mascot(m.animal, 'happy', 'sm'), h('b', p.name), h('span.small.muted', 'Cấp ' + Store.levelOf(p.xp) + ' · ' + Object.keys(p.cards).length + ' từ'));
       }))));
   }
@@ -243,5 +252,5 @@ const UI = (() => {
     el.innerHTML = `<svg width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${o.color || 'var(--lime)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     return el;
   }
-  return { audioBtn, accentBtns, accentCast, ring, bar, accCls, side, topbar, tabbar, switcher, meMenu, pageHead, secHead, empty, back, markEx, mem, memLevel, wordDetail, openWord, award, celebrate, weekRow, focus, sparkline, ic };
+  return { toggleTheme, audioBtn, accentBtns, accentCast, ring, bar, accCls, side, topbar, tabbar, switcher, meMenu, pageHead, secHead, empty, back, markEx, mem, memLevel, wordDetail, openWord, award, celebrate, weekRow, focus, sparkline, ic };
 })();

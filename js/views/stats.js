@@ -7,7 +7,7 @@ App.register('stats', {
     const totalMin = U.sum(Object.values(p.mins));
     const cs = D.cardStats(p);
     const acc = p.stats.ans ? p.stats.ok / p.stats.ans : 0;
-    root.appendChild(UI.pageHead('Thống kê của ' + p.name, 'Mọi con số đều tính từ bài bạn đã làm trên máy này.', h('button.btn.secondary', { onclick: UI.switcher }, ic('swap'), 'Xem người khác')));
+    root.appendChild(UI.pageHead('Thống kê của ' + U.short(p.name), 'Mọi con số đều tính từ bài bạn đã làm trên máy này.', h('button.btn.secondary', { onclick: UI.switcher }, ic('swap'), 'Xem người khác')));
     root.appendChild(h('div.grid.g4.stagger',
       h('div.stat-tile', h('div.stat', h('div.v', pr.hasData ? pr.T : '—'), h('div.k', 'Điểm dự đoán' + (pr.hasData ? ' (± ' + pr.spread + ')' : '')))),
       h('div.stat-tile', h('div.stat', h('div.v', U.fmtMin(totalMin).replace(' phút', '').replace(' giờ ', 'g ')), h('div.k', 'Thời gian học'))),

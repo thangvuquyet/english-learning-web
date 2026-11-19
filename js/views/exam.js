@@ -158,7 +158,7 @@ App.register('exam', {
         if (!(await say([{ who: 'N', text: Items.intro(st, g.nums) }], cm, my, 'Câu ' + g.nums[0] + '–' + g.nums[g.nums.length - 1] + ' · giới thiệu'))) return false;
         if (!(await say(st.lines.map(l => ({ who: l[0], text: l[1] })), cm, my, g.part === 3 ? 'Đang phát hội thoại' : 'Đang phát bài nói'))) return false;
         for (const q of qs) {
-          if (!(await say([{ who: 'N', text: 'Number ' + q.num + '. ' + q.q }], cm, my, 'Câu ' + q.num))) return false;
+          if (!(await say([{ who: 'N', text: 'Number ' + q.num + '.' }, { who: 'N', text: q.q }], cm, my, 'Câu ' + q.num))) return false;
           await wait(st.g ? 12 : 8, my, 'Câu ' + q.num + ' · chọn đáp án');
           if (my !== token) return false;
         }

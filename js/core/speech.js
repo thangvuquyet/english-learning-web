@@ -27,8 +27,9 @@ const Speech = (() => {
     return { v, accent, gender, q };
   }
   function enVoices() { return voices.filter(v => /^en[-_]/i.test(v.lang)).map(meta).sort((a, b) => b.q - a.q); }
-  const available = () => !!synth && enVoices().length > 0;
-  const supported = () => !!synth;
+  const clipsOn = () => Store.settings().clips !== false && Clips.size > 0;
+  const available = () => clipsOn() || (!!synth && enVoices().length > 0);
+  const supported = () => !!synth || clipsOn();
   function allowed(m) {
     const a = Store.settings().accent;
     if (a === 'us') return m.accent === 'US' || m.accent === 'CA';
@@ -61,11 +62,11 @@ const Speech = (() => {
         const top = cands.filter(m => m.q >= best - 2);
         const m = top[Math.floor(r() * top.length)];
         usedV.add(m.v.name); usedA.add(m.accent);
-        out[role] = { v: m.v, pitch: 1, accent: m.accent };
+        out[role] = { v: m.v, pitch: 1, accent: m.accent, key: Voices.key(role, seed) };
       } else {
         const any = pool.find(m => !usedV.has(m.v.name)) || pool[0] || null;
         if (any) usedV.add(any.v.name);
-        out[role] = { v: any ? any.v : null, pitch: g === 'm' ? .82 : g === 'f' ? 1.18 : 1, accent: any ? any.accent : 'US' };
+        out[role] = { v: any ? any.v : null, pitch: g === 'm' ? .82 : g === 'f' ? 1.18 : 1, accent: any ? any.accent : 'US', key: Voices.key(role, seed) };
       }
     });
     return out;
@@ -104,9 +105,16 @@ const Speech = (() => {
     });
   }
   async function speak(text, opts = {}) {
-    if (!synth || !text) return false;
+    if (!text) return false;
     const my = opts.token != null ? opts.token : ++token;
-    if (opts.cancel !== false) synth.cancel();
+    if (opts.cancel !== false) { if (synth) synth.cancel(); Clips.stop(); }
+    const key = opts.key || (opts.cast && opts.cast.key) || Voices.defaultKey(text);
+    if (Store.settings().clips !== false && Clips.has(key, text)) {
+      const r = await Clips.play(key, text, U.clamp((opts.rate || 1) * (Store.settings().rate || 1), .5, 1.6));
+      if (r === 1) return my === token;
+      if (r === 0 || my !== token) return false;
+    }
+    if (!synth) return false;
     for (const c of chunks(text)) {
       if (my !== token) return false;
       await speakOne(c, opts, my);
@@ -129,7 +137,7 @@ const Speech = (() => {
     opts.onLine && opts.onLine(-1);
     return my === token;
   }
-  function stop() { token++; if (synth) synth.cancel(); }
+  function stop() { token++; if (synth) synth.cancel(); Clips.stop(); }
   const newToken = () => ++token;
   const live = t => t === token;
 

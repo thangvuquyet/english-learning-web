@@ -16,7 +16,7 @@ App.register('result', {
       T != null && T >= target ? h('div.res-stamp', 'ĐẠT ' + target) : null,
       h('div.res-hero',
         h('div',
-          h('div.eyebrow', { style: { color: '#AEB7DD' } }, placement ? 'Mức xuất phát của ' + p.name : (Bank.SPECS[sum.kind] || {}).title + ' · ' + U.fmtDate(sum.at)),
+          h('div.eyebrow', { style: { color: '#AEB7DD' } }, placement ? 'Mức xuất phát của ' + U.short(p.name) : (Bank.SPECS[sum.kind] || {}).title + ' · ' + U.fmtDate(sum.at)),
           T != null ? h('div.row', { style: { alignItems: 'baseline', gap: '6px', marginTop: '6px' } }, scoreEl, h('small', { style: { color: '#9AA4CF', fontWeight: 600 } }, '/ 990')) : h('div.score-big', (sum.L != null ? sum.L : sum.R), h('small', '/ 495')),
           h('div.row.wrap.mt8',
             T != null ? h('span.band', { style: { '--c': Score.band(T).color } }, h('i'), Score.band(T).vi) : null,
@@ -59,7 +59,7 @@ App.register('result', {
     const oid = Store.otherId(p.id);
     const pv = Store.view(oid);
     const pBest = (pv.tests || []).filter(t => t.T != null).sort((a, b) => b.T - a.T)[0];
-    if (pBest && T != null) root.appendChild(h('div.card.mt', h('div.duel', h('div.side', Art.avatar(p.id, 'lg'), h('div.nm', p.name), h('div.val', T)), h('div.vs', 'VS'), h('div.side', Art.avatar(oid, 'lg'), h('div.nm', pv.name + ' (cao nhất)'), h('div.val', pBest.T))), h('p.center.small.muted.mt', T >= pBest.T ? 'Bạn đang dẫn trước. Rủ ' + pv.name + ' làm một đề cùng nhau nhé.' : 'Còn ' + (pBest.T - T) + ' điểm để bắt kịp ' + pv.name + '.')));
+    if (pBest && T != null) root.appendChild(h('div.card.mt', h('div.duel', h('div.side', Art.avatar(p.id, 'lg'), h('div.nm', U.short(p.name)), h('div.val', T)), h('div.vs', 'VS'), h('div.side', Art.avatar(oid, 'lg'), h('div.nm', U.short(pv.name) + ' (cao nhất)'), h('div.val', pBest.T))), h('p.center.small.muted.mt', T >= pBest.T ? 'Bạn đang dẫn trước. Rủ ' + U.short(pv.name) + ' làm một đề cùng nhau nhé.' : 'Còn ' + (pBest.T - T) + ' điểm để bắt kịp ' + U.short(pv.name) + '.')));
 
     if (!built) return;
     root.appendChild(UI.secHead('Xem lại từng câu', 'Có lời thoại, dịch giải thích và nút nhại lại'));

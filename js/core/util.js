@@ -201,5 +201,7 @@ const U = (() => {
     return hr < 11 ? 'Chào buổi sáng' : hr < 14 ? 'Chào buổi trưa' : hr < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
   }
 
-  return { $, $$, h, svgEl, clear, hash, rng, shuffle, pick, sample, uniq, clamp, sleep, sum, avg, pct, LET, pad, dayKey, daysBetween, addDays, weekDays, fmtDur, fmtMin, fmtInterval, fmtDate, fmtShort, ago, debounce, lev, diffOps, b64e, b64d, pack, unpack, esc, mdLite, rich, greet };
+  const short = n => { const w = String(n || '').trim().split(/s+/).filter(Boolean); return w.length >= 3 ? w.slice(0, -1).join(' ') : w.join(' '); };
+
+  return { short, $, $$, h, svgEl, clear, hash, rng, shuffle, pick, sample, uniq, clamp, sleep, sum, avg, pct, LET, pad, dayKey, daysBetween, addDays, weekDays, fmtDur, fmtMin, fmtInterval, fmtDate, fmtShort, ago, debounce, lev, diffOps, b64e, b64d, pack, unpack, esc, mdLite, rich, greet };
 })();

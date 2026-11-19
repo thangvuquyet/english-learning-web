@@ -1,6 +1,6 @@
 const App = (() => {
   const views = {};
-  const TITLES = { home: 'Hôm nay', path: 'Lộ trình 900', vocab: 'Từ vựng', topic: 'Từ vựng', learn: 'Học từ mới', review: 'Ôn tập', words: 'Kho từ', grammar: 'Ngữ pháp', gram: 'Ngữ pháp', listen: 'Listening', read: 'Reading', train: 'Luyện tập', practice: 'Luyện tập', dictation: 'Nghe chép chính tả', speak: 'Phát âm & Nói', mistakes: 'Sổ lỗi sai', tests: 'Thi thử', result: 'Kết quả thi', couple: 'Mèo & Chó', stats: 'Thống kê', settings: 'Cài đặt', strat: 'Chiến thuật', redo: 'Làm lại câu sai', exam: 'Phòng thi' };
+  const TITLES = { home: 'Hôm nay', path: 'Lộ trình 900', vocab: 'Từ vựng', topic: 'Từ vựng', learn: 'Học từ mới', review: 'Ôn tập', words: 'Kho từ', grammar: 'Ngữ pháp', gram: 'Ngữ pháp', listen: 'Listening', read: 'Reading', train: 'Luyện tập', practice: 'Luyện tập', dictation: 'Nghe chép chính tả', speak: 'Phát âm & Nói', mistakes: 'Sổ lỗi sai', tests: 'Thi thử', result: 'Kết quả thi', couple: 'Cùng nhau', stats: 'Thống kê', settings: 'Cài đặt', strat: 'Chiến thuật', redo: 'Làm lại câu sai', exam: 'Phòng thi' };
   let current = null, cleanup = null, lastAct = Date.now();
 
   function register(name, view) { views[name] = view; }
@@ -61,7 +61,22 @@ const App = (() => {
     window.scrollTo(0, 0);
   }
   const refreshChrome = U.debounce(() => { if (current && Store.P() && Store.db.setup) { UI.topbar(TITLES[current.name] || 'Pawlish'); UI.side(current.name); UI.tabbar(current.name); } }, 350);
+  function applyTheme() {
+    const t = Store.settings().theme || 'auto';
+    const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    const m = document.querySelector('meta[name=theme-color]');
+    if (m) m.content = dark ? '#0A0F20' : '#0D1433';
+    return dark;
+  }
   function boot() {
+    applyTheme();
+    try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if ((Store.settings().theme || 'auto') === 'auto') applyTheme(); }); } catch (e) {}
+    addEventListener('keydown', e => {
+      const tag = ((document.activeElement || {}).tagName || '');
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); Palette.open(); }
+      else if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag) && !document.body.classList.contains('exam-mode')) { e.preventDefault(); Palette.open(); }
+    });
     document.body.classList.toggle('reduce-motion', !Store.settings().motion);
     document.body.classList.toggle('nav-mini', !!Store.settings().navMini);
     addEventListener('hashchange', render);
@@ -73,6 +88,6 @@ const App = (() => {
     render();
     if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
-  return { register, go, render, refresh: render, boot, TITLES, get current() { return current; } };
+  return { register, go, render, refresh: render, boot, applyTheme, TITLES, get current() { return current; } };
 })();
 document.addEventListener('DOMContentLoaded', () => App.boot());

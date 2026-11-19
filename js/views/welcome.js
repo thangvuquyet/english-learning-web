@@ -2,11 +2,11 @@ App.register('welcome', {
   render(root) {
     const { h } = U;
     const ic = n => Icon.svg(n);
-    const st = { step: 0, names: { meo: Store.get('meo').name || 'Mèo', cho: Store.get('cho').name || 'Chó' }, target: 850, examDate: '', goal: 60, me: null };
+    const st = { step: 0, names: { meo: Store.get('meo').name || Store.member('meo').name, cho: Store.get('cho').name || Store.member('cho').name }, target: 850, examDate: '', goal: 60, me: null };
     const art = h('div.wel-art',
       h('div.row', Art.brandMark(40), h('div', h('b', { style: { fontSize: '19px', color: '#fff', letterSpacing: '-.02em' } }, 'Pawlish'), h('div', { style: { fontSize: '12px', color: '#8F9AC8' } }, 'TOEIC Listening & Reading'))),
       h('h1', 'TOEIC 800–900,', h('br'), h('em', 'học cùng nhau.')),
-      h('p', 'Lộ trình cá nhân cho Mèo và Chó: từ vựng nhớ lâu bằng FSRS, ngữ pháp Part 5–6, luyện nghe 4 giọng, đọc hiểu Part 7, đề thi thử 200 câu và AI chấm phát âm.'),
+      h('p', 'Lộ trình riêng cho Huyền Anh và Quyết Thắng: từ vựng nhớ lâu bằng FSRS, ngữ pháp Part 5–6, luyện nghe 4 giọng, đọc hiểu Part 7, đề thi thử 200 câu và AI chấm phát âm.'),
       h('div.wel-feats',
         h('div', ic('target'), 'Dự đoán điểm sau mỗi bài'),
         h('div', ic('ai'), 'AI chấm phát âm từng từ'),
@@ -28,8 +28,8 @@ App.register('welcome', {
           h('p.muted.mt8', 'Mỗi người có hồ sơ, lộ trình và điểm dự đoán riêng. Có thể đổi tên sau trong Cài đặt.'),
           h('div.who-pick', ['meo', 'cho'].map(id => {
             const m = Store.member(id);
-            const inp = h('input.input', { value: st.names[id], maxlength: 18, oninput: e => st.names[id] = e.target.value });
-            return h('div.who-card.on', { style: { '--c': m.color } }, Art.mascot(m.animal, 'happy'), inp, h('span.small.muted', id === 'meo' ? 'Hình mèo' : 'Hình chó'));
+            const inp = h('input.input', { value: st.names[id], maxlength: 28, oninput: e => st.names[id] = e.target.value });
+            return h('div.who-card.on', { style: { '--c': m.color } }, Art.mascot(m.animal, 'happy'), inp);
           })),
           h('button.btn.lg.block.mt2', { onclick: () => { if (!st.names.meo.trim() || !st.names.cho.trim()) return FX.toast('Nhập tên cho cả hai nhé'); st.step = 1; draw(); } }, 'Tiếp tục', ic('chevron')));
       } else if (st.step === 1) {

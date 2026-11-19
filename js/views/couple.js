@@ -21,18 +21,18 @@ App.register('couple', {
     root.appendChild(h('div.hero',
       h('div.row.wrap.between',
         h('div', { style: { maxWidth: '520px' } },
-          h('div.eyebrow', { style: { color: '#AEB7DD' } }, 'Đội ' + a.name + ' & ' + b.name),
+          h('div.eyebrow', { style: { color: '#AEB7DD' } }, 'Đội ' + U.short(a.name) + ' & ' + U.short(b.name)),
           h('h2', { style: { fontSize: '28px', fontWeight: 850, letterSpacing: '-.03em', marginTop: '6px' } }, teamStreak ? teamStreak + ' ngày cùng học liên tiếp' : 'Cùng học hôm nay để mở chuỗi đôi'),
           h('p.muted.mt8', 'Chuỗi đôi chỉ tăng khi cả hai cùng học trong ngày. Mục tiêu tuần của đội: ' + teamGoal + ' XP.'),
           h('div.mt', h('div.row.between', { style: { fontSize: '13px', color: '#AEB7DD', marginBottom: '6px' } }, h('span', 'Mục tiêu tuần'), h('b', { style: { color: '#fff' } }, (aw + bw) + ' / ' + teamGoal + ' XP')), UI.bar(tg, 'dark gold'))),
         Art.duo({ size: 'sm' }))));
 
-    const lead = aw === bw ? 'Hai người đang hòa' : (aw > bw ? a.name : b.name) + ' đang dẫn ' + Math.abs(aw - bw) + ' XP';
+    const lead = aw === bw ? 'Hai người đang hòa' : (aw > bw ? U.short(a.name) : U.short(b.name)) + ' đang dẫn ' + Math.abs(aw - bw) + ' XP';
     const duel = h('div.card',
       h('div.card-h', h('h3', 'Đua XP tuần này'), h('span.r.small.muted', lead)),
-      h('div.duel', h('div.side', Art.avatar('meo', 'lg', { ring: true }), h('div.nm', a.name), h('div.val', aw)), h('div.vs', 'VS'), h('div.side', Art.avatar('cho', 'lg', { ring: true }), h('div.nm', b.name), h('div.val', bw))),
+      h('div.duel', h('div.side', Art.avatar('meo', 'lg', { ring: true }), h('div.nm', U.short(a.name)), h('div.val', aw)), h('div.vs', 'VS'), h('div.side', Art.avatar('cho', 'lg', { ring: true }), h('div.nm', U.short(b.name)), h('div.val', bw))),
       h('div.vsbar', h('i.meo', { style: { width: (aw + bw ? aw / (aw + bw) * 100 : 50) + '%' } }), h('i.cho', { style: { width: (aw + bw ? bw / (aw + bw) * 100 : 50) + '%' } })),
-      h('div.mt', Charts.bars2({ labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'], a: { vals: wx(a), color: 'var(--meo)', name: a.name }, b: { vals: wx(b), color: 'var(--cho)', name: b.name }, h: 150 })));
+      h('div.mt', Charts.bars2({ labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'], a: { vals: wx(a), color: 'var(--meo)', name: U.short(a.name) }, b: { vals: wx(b), color: 'var(--cho)', name: U.short(b.name) }, h: 150 })));
 
     const lastT = v => (v.tests || []).filter(t => t.T != null).slice(-1)[0];
     const rows = [
@@ -47,7 +47,7 @@ App.register('couple', {
       ['Tổng XP', v => v.xp || 0]
     ];
     const cmp = h('div.card', h('div.card-h', h('h3', 'So tiến độ'), h('span.r.small.muted', [a, b].some(v => v.src === 'snap') ? 'Có dữ liệu từ mã tiến độ' : 'Cùng máy này')),
-      h('div.cmp-row', { style: { paddingTop: 0 } }, h('div.a', h('b', a.name), Art.avatar('meo', 'sm')), h('div.lbl'), h('div.b', Art.avatar('cho', 'sm'), h('b', b.name))),
+      h('div.cmp-row', { style: { paddingTop: 0 } }, h('div.a', h('b', U.short(a.name)), Art.avatar('meo', 'sm')), h('div.lbl'), h('div.b', Art.avatar('cho', 'sm'), h('b', U.short(b.name)))),
       rows.map(([k, f, mx]) => {
         const va = f(a), vb = f(b);
         const m = mx || Math.max(va || 0, vb || 0, 1);
@@ -60,8 +60,8 @@ App.register('couple', {
     const inbox = Store.inbox(me.id);
     const sent = Store.db.notes.filter(n => n.from === me.id).sort((x, y) => y.at - x.at);
     const QUICK = ['Tối nay học 20 phút cùng nhau nhé?', 'Mình vừa làm xong một đề, tới lượt bạn đó', 'Nhớ ôn từ đến hạn hôm nay nhé', 'Cố lên, sắp chạm mục tiêu rồi', 'Cuối tuần làm đề rút gọn cùng nhau không?', 'Hôm nay mình học xong rồi, giữ chuỗi đôi nha'];
-    const ta = h('textarea.textarea', { rows: 2, maxlength: 200, placeholder: 'Viết lời nhắn cho ' + Store.get(oid).name + '…' });
-    const sendNote = text => { if (!text.trim()) return; Store.addNote(text.trim()); FX.sfx.pop(); FX.toast(Store.db.me === oid || Store.view(oid).src === 'local' ? 'Đã gửi, ' + Store.get(oid).name + ' sẽ thấy khi mở app' : 'Đã lưu. Gửi kèm trong mã tiến độ ở dưới'); App.refresh(); };
+    const ta = h('textarea.textarea', { rows: 2, maxlength: 200, placeholder: 'Viết lời nhắn cho ' + U.short(Store.get(oid).name) + '…' });
+    const sendNote = text => { if (!text.trim()) return; Store.addNote(text.trim()); FX.sfx.pop(); FX.toast(Store.db.me === oid || Store.view(oid).src === 'local' ? 'Đã gửi, ' + U.short(Store.get(oid).name) + ' sẽ thấy khi mở app' : 'Đã lưu. Gửi kèm trong mã tiến độ ở dưới'); App.refresh(); };
     const notes = h('div.card',
       h('div.card-h', h('h3', 'Lời nhắn'), h('span.r.small.muted', 'Động viên nhau mỗi ngày')),
       h('div.row.wrap', { style: { gap: '6px' } }, QUICK.map(q => h('button.chip-btn', { onclick: () => sendNote(q) }, q))),
@@ -71,24 +71,24 @@ App.register('couple', {
     inbox.forEach(n => n.read = true); Store.save();
 
     const codeOut = h('div');
-    const pasteInp = h('input.input', { placeholder: 'Dán link hoặc mã tiến độ của ' + Store.get(oid).name });
+    const pasteInp = h('input.input', { placeholder: 'Dán link hoặc mã tiến độ của ' + U.short(Store.get(oid).name) });
     const sync = h('div.card',
       h('div.card-h', h('span.tile-ic.sm', ic('link')), h('div', h('h3', 'Học trên hai máy khác nhau?'), h('div.small.muted', 'Tiến độ lưu riêng trong trình duyệt mỗi máy. Gửi mã cho nhau để cập nhật.'))),
       h('div.grid.g2',
-        h('div.col', h('b', '1. Gửi tiến độ của ' + me.name), h('p.small.muted', 'Tạo link rồi gửi qua Zalo hoặc Messenger. ' + Store.get(oid).name + ' mở link là thấy tiến độ của bạn (kèm lời nhắn chưa gửi).'),
+        h('div.col', h('b', '1. Gửi tiến độ của ' + U.short(me.name)), h('p.small.muted', 'Tạo link rồi gửi qua Zalo hoặc Messenger. ' + U.short(Store.get(oid).name) + ' mở link là thấy tiến độ của bạn (kèm lời nhắn chưa gửi).'),
           h('button.btn', { onclick: async () => {
             const code = await Store.shareCode(me.id);
             const url = location.origin + location.pathname + '#/sync/' + code;
             U.clear(codeOut);
             codeOut.append(h('textarea.textarea', { rows: 3, readonly: true, onclick: e => e.target.select() }, url),
               h('div.row.mt8', h('button.btn.secondary.sm', { onclick: async () => { try { await navigator.clipboard.writeText(url); FX.toast('Đã chép link'); } catch (e) { FX.toast('Hãy chọn và chép thủ công'); } } }, ic('copy'), 'Chép link'),
-                navigator.share ? h('button.btn.secondary.sm', { onclick: () => navigator.share({ title: 'Tiến độ TOEIC của ' + me.name, url }).catch(() => {}) }, ic('share'), 'Chia sẻ') : null));
+                navigator.share ? h('button.btn.secondary.sm', { onclick: () => navigator.share({ title: 'Tiến độ TOEIC của ' + U.short(me.name), url }).catch(() => {}) }, ic('share'), 'Chia sẻ') : null));
           } }, ic('share'), 'Tạo link tiến độ'), codeOut),
-        h('div.col', h('b', '2. Nhận tiến độ của ' + Store.get(oid).name), h('p.small.muted', Store.db.snaps[oid] ? 'Cập nhật lần cuối ' + U.ago(Store.db.snaps[oid].at) + '.' : 'Chưa nhận mã nào.'), pasteInp,
+        h('div.col', h('b', '2. Nhận tiến độ của ' + U.short(Store.get(oid).name)), h('p.small.muted', Store.db.snaps[oid] ? 'Cập nhật lần cuối ' + U.ago(Store.db.snaps[oid].at) + '.' : 'Chưa nhận mã nào.'), pasteInp,
           h('button.btn.secondary', { onclick: async () => {
             const v = pasteInp.value.trim();
             const code = v.includes('#/sync/') ? v.split('#/sync/')[1] : v;
-            try { const r = await Store.importCode(code); FX.toast(r.stale ? 'Mã này cũ hơn dữ liệu đang có' : 'Đã cập nhật tiến độ của ' + r.name); App.refresh(); } catch (e) { FX.toast('Mã không hợp lệ'); }
+            try { const r = await Store.importCode(code); FX.toast(r.stale ? 'Mã này cũ hơn dữ liệu đang có' : 'Đã cập nhật tiến độ của ' + U.short(r.name)); App.refresh(); } catch (e) { FX.toast('Mã không hợp lệ'); }
           } }, ic('download'), 'Cập nhật'))));
 
     root.append(h('div.layout.mt', h('div.col.g16', duel, cmp), h('div.aside', notes, sync)));

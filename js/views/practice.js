@@ -110,7 +110,7 @@ const SetRunner = (() => {
         let pl = null;
         if (q.part === 1) kids.push(Items.p1Visual(q));
         if (q.part === 1 || q.part === 2) {
-          pl = Player.create({ lines: Items.linesOf(q), seed: q.id, showText: isChecked, gap: 650, autoplay: !isChecked });
+          pl = Player.create({ lines: Items.linesOf(q), seed: q.set || q.id, showText: isChecked, gap: 650, autoplay: !isChecked });
           kids.push(h('div.mt', pl.el));
         }
         if (q.part === 5) {
