@@ -9,12 +9,12 @@ const Player = (() => {
     let playing = false, cur = -1, rate = 1, shown = !!o.showText;
     const btn = h('button.pl-btn', { type: 'button', 'aria-label': 'Phát' }, ic('play'));
     const segs = h('div.pl-prog', lines.map(() => h('i')));
-    const info = h('span.pl-info', lines.length + ' câu');
+    const info = h('span.pl-info', lines.length + ' đoạn');
     const speed = h('div.seg', [['0.8×', .8], ['1×', 1], ['1.2×', 1.2]].map(([t, v]) => {
       const b = h('button' + (v === 1 ? '.on' : ''), { type: 'button', onclick: () => { rate = v; [...speed.children].forEach(x => x.classList.toggle('on', x === b)); } }, t);
       return b;
     }));
-    const tr = h('div.transcript' + (o.noTranscript ? '.hidden' : ''));
+    const tr = h('div.transcript' + (o.noTranscript || (o.collapse && !shown) ? '.hidden' : ''));
     const rows = lines.map((l, i) => {
       const tx = h('div.tx' + (shown ? '' : '.blur'), l.text);
       const row = h('div.tr-line',
@@ -30,6 +30,7 @@ const Player = (() => {
     const toggle = h('button.btn.ghost.sm', { type: 'button', onclick: () => setShown(!shown) }, ic(shown ? 'eye' : 'eye'), shown ? 'Ẩn lời' : 'Hiện lời');
     function setShown(v) {
       shown = v;
+      if (o.collapse) tr.classList.toggle('hidden', !shown);
       rows.forEach((r, i) => { r._tx.classList.toggle('blur', !shown); const vi = r.querySelector('.vi'); if (vi) vi.remove(); if (shown && lines[i].vi) r._tx.after(h('div.vi', lines[i].vi)); });
       toggle.lastChild.textContent = shown ? 'Ẩn lời' : 'Hiện lời';
     }
@@ -37,7 +38,7 @@ const Player = (() => {
       cur = i;
       [...segs.children].forEach((s, k) => { s.classList.toggle('cur', k === i); s.classList.toggle('done', i < 0 ? playing === false && k < lines.length : k < i); });
       rows.forEach((r, k) => r.classList.toggle('cur', k === i));
-      info.textContent = i >= 0 ? 'Câu ' + (i + 1) + '/' + lines.length : lines.length + ' câu';
+      info.textContent = i >= 0 ? 'Đoạn ' + (i + 1) + '/' + lines.length : lines.length + ' đoạn';
     }
     async function playFrom(i = 0, single = false) {
       Speech.stop();

@@ -220,6 +220,22 @@ const Store = (() => {
     touch(p);
     addXP(0);
   }
+  function noteBlank(part) {
+    const p = P(); const r = p && p.parts[part]; if (!r) return;
+    r.h.push(0);
+    if (r.h.length > 80) r.h.splice(0, r.h.length - 80);
+    touch(p);
+  }
+  function recordTest(questions, answers) {
+    const given = q => answers[q.num] != null && answers[q.num] >= 0;
+    const answered = questions.filter(given).length;
+    const counted = Score.countable(answered, questions.length);
+    questions.forEach(q => {
+      if (given(q)) record(q.part, answers[q.num] === q.ans, q.id, q.tag);
+      else if (counted) noteBlank(q.part);
+    });
+    return { answered, counted };
+  }
   function markSeen(qid) { const p = P(); if (p && qid) p.seen[qid] = (p.seen[qid] || 0) + 1; }
   function addTest(t) {
     const p = P(); if (!p) return;
@@ -357,7 +373,7 @@ const Store = (() => {
     MEMBERS, IDS, BADGES, QUESTS,
     get db() { return db; }, P, get, otherId, member, settings, setActive, finishSetup, save, onChange, touch,
     levelOf, xpForLevel, todayXP, weekXP, streakView, addXP, bump, addMinutes, takePending, quests, dayRec,
-    record, markSeen, addTest, noteSpeak, soundTotals, checkBadges,
+    record, recordTest, markSeen, addTest, noteSpeak, soundTotals, checkBadges,
     hasData, snap, view, shareCode, importCode, addNote, inbox, exportJSON, importJSON, resetProfile, resetAll
   };
 })();

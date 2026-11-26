@@ -28,29 +28,48 @@ App.register('welcome', {
           h('p.muted.mt8', 'Mỗi người có hồ sơ, lộ trình và điểm dự đoán riêng. Có thể đổi tên sau trong Cài đặt.'),
           h('div.who-pick', ['meo', 'cho'].map(id => {
             const m = Store.member(id);
-            const inp = h('input.input', { value: st.names[id], maxlength: 28, oninput: e => st.names[id] = e.target.value });
-            return h('div.who-card.on', { style: { '--c': m.color } }, Art.mascot(m.animal, 'happy'), inp);
+            const err = h('div.who-err', { role: 'alert' });
+            const inp = h('input.input', { value: st.names[id], maxlength: 28, 'aria-label': m.animal === 'dog' ? 'Tên người học đi cùng bé chó' : 'Tên người học đi cùng bé mèo', oninput: e => { st.names[id] = e.target.value; err.textContent = ''; card.classList.remove('bad'); }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); toGoals(); } } });
+            const art = Art.mascot(m.animal, 'happy');
+            const card = h('div.who-card.static', { style: { '--c': m.color }, dataset: { id }, onclick: e => { if (e.target !== inp) inp.focus(); } }, art, h('div.who-cap', m.animal === 'dog' ? 'Đi cùng bé chó' : 'Đi cùng bé mèo'), inp, err);
+            inp.addEventListener('focus', () => { art.dataset.mood = 'wow'; });
+            inp.addEventListener('blur', () => { art.dataset.mood = 'happy'; });
+            return card;
           })),
-          h('button.btn.lg.block.mt2', { onclick: () => { if (!st.names.meo.trim() || !st.names.cho.trim()) return FX.toast('Nhập tên cho cả hai nhé'); st.step = 1; draw(); } }, 'Tiếp tục', ic('chevron')));
+          h('button.btn.lg.block.mt2', { onclick: toGoals }, 'Tiếp tục', ic('chevron')));
       } else if (st.step === 1) {
-        const dateInp = h('input.input', { type: 'date', value: st.examDate, onchange: e => st.examDate = e.target.value });
-        const tOpts = h('div.target-opts', [[800, 'Xanh dương'], [850, 'Khuyến nghị'], [900, 'Gần vàng']].map(([v, s]) => h('button' + (st.target === v ? '.on' : ''), { onclick: () => { st.target = v; draw(); } }, h('b', v), h('small', s))));
+        const dateErr = h('div.who-err', { role: 'alert' });
+        const dateInp = h('input.input', { type: 'date', value: st.examDate, min: U.dayKey(), 'aria-label': 'Ngày thi dự kiến', onchange: e => { st.examDate = e.target.value; dateErr.textContent = pastDate() ? 'Ngày thi phải từ hôm nay trở đi.' : ''; } });
+        if (pastDate()) dateErr.textContent = 'Ngày thi phải từ hôm nay trở đi.';
+        const tOpts = h('div.target-opts', [[800, 'Chứng chỉ Xanh dương'], [850, 'Khuyến nghị'], [900, 'Chứng chỉ Vàng']].map(([v, s]) => h('button' + (st.target === v ? '.on' : ''), { onclick: () => { st.target = v; draw(); } }, h('b', v), h('small', s))));
         const gOpts = h('div.seg.block', [[30, '15 phút'], [60, '30 phút'], [90, '45 phút'], [120, '60 phút']].map(([v, t]) => h('button' + (st.goal === v ? '.on' : ''), { onclick: () => { st.goal = v; draw(); } }, t)));
         form.append(dots(), h('div.eyebrow.brand', 'Bước 2/3'), h('h2', 'Mục tiêu chung'),
           h('p.muted.mt8', 'Cả hai cùng hướng tới TOEIC 800–900. Điểm này dùng để tính lộ trình và độ chính xác cần đạt ở từng Part.'),
           h('div.field', h('label', 'Điểm mục tiêu'), tOpts, h('div.hint', 'Cần đúng khoảng ' + Math.round(Score.needAcc(st.target) * 100) + '% số câu ở mỗi kỹ năng.')),
           h('div.field', h('label', 'Thời gian học mỗi ngày'), gOpts, h('div.hint', 'Mục tiêu ' + st.goal + ' XP mỗi ngày. Học đều quan trọng hơn học dồn.')),
-          h('div.field', h('label', 'Ngày thi dự kiến (không bắt buộc)'), dateInp),
-          h('div.row.mt2', h('button.btn.secondary.lg', { onclick: () => { st.step = 0; draw(); } }, ic('back')), h('button.btn.lg.grow', { onclick: () => { st.step = 2; draw(); } }, 'Tiếp tục', ic('chevron'))));
+          h('div.field', h('label', 'Ngày thi dự kiến (không bắt buộc)'), dateInp, dateErr),
+          h('div.row.mt2', h('button.btn.secondary.lg', { 'aria-label': 'Quay lại bước 1', onclick: () => { st.step = 0; draw(); } }, ic('back')), h('button.btn.lg.grow', { onclick: () => { if (pastDate()) { dateErr.textContent = 'Ngày thi phải từ hôm nay trở đi.'; dateInp.focus(); return; } st.step = 2; draw(); } }, 'Tiếp tục', ic('chevron'))));
       } else {
         form.append(dots(), h('div.eyebrow.brand', 'Bước 3/3'), h('h2', 'Ai đang dùng máy này?'),
-          h('p.muted.mt8', 'Máy này sẽ mở sẵn hồ sơ đó. Người còn lại vẫn học được trên máy này bằng nút đổi người học, hoặc học trên máy riêng rồi gửi mã tiến độ cho nhau.'),
+          h('p.muted.mt8', 'Máy này sẽ mở sẵn hồ sơ đó. Người còn lại vẫn học được trên máy này bằng nút đổi người học, hoặc học trên máy riêng rồi gửi link tiến độ cho nhau.'),
           h('div.who-pick', ['meo', 'cho'].map(id => {
             const m = Store.member(id);
             return h('button.who-card' + (st.me === id ? '.on' : ''), { style: { '--c': m.color }, onclick: () => { st.me = id; draw(); } }, Art.mascot(m.animal, st.me === id ? 'wow' : 'happy'), h('b', st.names[id]));
           })),
-          h('div.row.mt2', h('button.btn.secondary.lg', { onclick: () => { st.step = 1; draw(); } }, ic('back')), h('button.btn.lg.grow', { disabled: !st.me, onclick: finish }, 'Bắt đầu học', ic('rocket'))));
+          h('div.row.mt2', h('button.btn.secondary.lg', { 'aria-label': 'Quay lại bước 2', onclick: () => { st.step = 1; draw(); } }, ic('back')), h('button.btn.lg.grow', { disabled: !st.me, onclick: finish }, st.me ? 'Bắt đầu học' : 'Chọn một người để bắt đầu', ic('rocket'))));
       }
+    }
+    function pastDate() { return !!st.examDate && st.examDate < U.dayKey(); }
+    function toGoals() {
+      let first = null;
+      form.querySelectorAll('.who-card').forEach(card => {
+        if (st.names[card.dataset.id].trim()) return;
+        card.classList.add('bad');
+        card.querySelector('.who-err').textContent = 'Nhập tên để tiếp tục';
+        first = first || card.querySelector('input');
+      });
+      if (first) return first.focus();
+      st.step = 1; draw();
     }
     function finish() {
       Store.finishSetup({ names: { meo: st.names.meo.trim(), cho: st.names.cho.trim() }, target: st.target, examDate: st.examDate, me: st.me });

@@ -72,10 +72,11 @@ const Score = (() => {
     if (T >= 220) return { name: 'Brown', vi: 'Chứng chỉ màu Nâu (220–465)', color: '#9A6B3F' };
     return { name: 'Orange', vi: 'Chứng chỉ màu Cam (10–215)', color: '#E8862A' };
   }
+  const countable = (answered, total) => total > 0 && answered * 2 >= total;
   function cefr(L, R) {
     const l = L >= 490 ? 'C1' : L >= 400 ? 'B2' : L >= 275 ? 'B1' : L >= 110 ? 'A2' : 'A1';
     const r = R >= 455 ? 'C1' : R >= 385 ? 'B2' : R >= 275 ? 'B1' : R >= 115 ? 'A2' : 'A1';
     return { L: l, R: r };
   }
-  return { scaleL, scaleR, fromParts, predict, needAcc, gaps, track, band, cefr, N };
+  return { scaleL, scaleR, fromParts, predict, needAcc, gaps, track, band, countable, cefr, N };
 })();

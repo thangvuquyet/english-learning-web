@@ -52,7 +52,7 @@ const Items = (() => {
     const box = h('div');
     if (st.part === 3 || st.part === 4) {
       if (o.mode !== 'exam') {
-        const pl = Player.create({ lines: st.lines.map(l => ({ who: l[0], text: l[1], vi: l[2] })), seed: st.id, showText: o.mode === 'review', autoplay: !!o.autoplay });
+        const pl = Player.create({ lines: st.lines.map(l => ({ who: l[0], text: l[1], vi: l[2] })), seed: st.id, showText: o.mode === 'review', collapse: true, autoplay: !!o.autoplay });
         box.appendChild(pl.el);
         box._player = pl;
       }

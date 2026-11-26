@@ -46,7 +46,7 @@ App.register('couple', {
       ['Phát âm TB', v => v.speak || null, 100],
       ['Tổng XP', v => v.xp || 0]
     ];
-    const cmp = h('div.card', h('div.card-h', h('h3', 'So tiến độ'), h('span.r.small.muted', [a, b].some(v => v.src === 'snap') ? 'Có dữ liệu từ mã tiến độ' : 'Cùng máy này')),
+    const cmp = h('div.card', h('div.card-h', h('h3', 'So tiến độ'), h('span.r.small.muted', [a, b].some(v => v.src === 'snap') ? 'Có dữ liệu từ link tiến độ' : 'Cùng máy này')),
       h('div.cmp-row', { style: { paddingTop: 0 } }, h('div.a', h('b', U.short(a.name)), Art.avatar('meo', 'sm')), h('div.lbl'), h('div.b', Art.avatar('cho', 'sm'), h('b', U.short(b.name)))),
       rows.map(([k, f, mx]) => {
         const va = f(a), vb = f(b);
@@ -60,20 +60,20 @@ App.register('couple', {
     const inbox = Store.inbox(me.id);
     const sent = Store.db.notes.filter(n => n.from === me.id).sort((x, y) => y.at - x.at);
     const QUICK = ['Tối nay học 20 phút cùng nhau nhé?', 'Mình vừa làm xong một đề, tới lượt bạn đó', 'Nhớ ôn từ đến hạn hôm nay nhé', 'Cố lên, sắp chạm mục tiêu rồi', 'Cuối tuần làm đề rút gọn cùng nhau không?', 'Hôm nay mình học xong rồi, giữ chuỗi đôi nha'];
-    const ta = h('textarea.textarea', { rows: 2, maxlength: 200, placeholder: 'Viết lời nhắn cho ' + U.short(Store.get(oid).name) + '…' });
-    const sendNote = text => { if (!text.trim()) return; Store.addNote(text.trim()); FX.sfx.pop(); FX.toast(Store.db.me === oid || Store.view(oid).src === 'local' ? 'Đã gửi, ' + U.short(Store.get(oid).name) + ' sẽ thấy khi mở app' : 'Đã lưu. Gửi kèm trong mã tiến độ ở dưới'); App.refresh(); };
+    const ta = h('textarea.textarea', { rows: 2, maxlength: 200, 'aria-label': 'Lời nhắn', placeholder: 'Viết lời nhắn cho ' + U.short(Store.get(oid).name) + '…' });
+    const sendNote = text => { if (!text.trim()) return; Store.addNote(text.trim()); FX.sfx.pop(); FX.toast(Store.db.me === oid || Store.view(oid).src === 'local' ? 'Đã gửi, ' + U.short(Store.get(oid).name) + ' sẽ thấy khi mở app' : 'Đã lưu. Lời nhắn đi kèm link tiến độ bên dưới'); App.refresh(); };
     const notes = h('div.card',
       h('div.card-h', h('h3', 'Lời nhắn'), h('span.r.small.muted', 'Động viên nhau mỗi ngày')),
       h('div.row.wrap', { style: { gap: '6px' } }, QUICK.map(q => h('button.chip-btn', { onclick: () => sendNote(q) }, q))),
-      h('div.row.mt', ta, h('button.btn', { onclick: () => sendNote(ta.value) }, ic('send'))),
+      h('div.row.mt', ta, h('button.btn', { 'aria-label': 'Gửi lời nhắn', title: 'Gửi lời nhắn', onclick: () => sendNote(ta.value) }, ic('send'))),
       inbox.length ? h('div.mt', h('div.eyebrow', { style: { marginBottom: '8px' } }, 'Nhận được'), inbox.slice(0, 5).map(n => h('div.note' + (n.read ? '' : '.unread'), Art.avatar(n.from, 'xs'), h('div.grow', h('div', n.text), h('div.meta', U.ago(n.at)))))) : null,
-      sent.length ? h('div.mt', h('div.eyebrow', { style: { marginBottom: '8px' } }, 'Đã gửi'), sent.slice(0, 3).map(n => h('div.note', Art.avatar(n.from, 'xs'), h('div.grow', h('div', n.text), h('div.meta', U.ago(n.at) + (n.sent ? ' · đã gửi qua mã' : '')))))) : null);
+      sent.length ? h('div.mt', h('div.eyebrow', { style: { marginBottom: '8px' } }, 'Đã gửi'), sent.slice(0, 3).map(n => h('div.note', Art.avatar(n.from, 'xs'), h('div.grow', h('div', n.text), h('div.meta', U.ago(n.at) + (n.sent ? ' · đã gửi qua link' : '')))))) : null);
     inbox.forEach(n => n.read = true); Store.save();
 
     const codeOut = h('div');
-    const pasteInp = h('input.input', { placeholder: 'Dán link hoặc mã tiến độ của ' + U.short(Store.get(oid).name) });
+    const pasteInp = h('input.input', { 'aria-label': 'Link tiến độ', placeholder: 'Dán link tiến độ của ' + U.short(Store.get(oid).name) });
     const sync = h('div.card',
-      h('div.card-h', h('span.tile-ic.sm', ic('link')), h('div', h('h3', 'Học trên hai máy khác nhau?'), h('div.small.muted', 'Tiến độ lưu riêng trong trình duyệt mỗi máy. Gửi mã cho nhau để cập nhật.'))),
+      h('div.card-h', h('span.tile-ic.sm', ic('link')), h('div', h('h3', 'Học trên hai máy khác nhau?'), h('div.small.muted', 'Tiến độ lưu riêng trong trình duyệt mỗi máy. Gửi link cho nhau để cập nhật.'))),
       h('div.grid.g2',
         h('div.col', h('b', '1. Gửi tiến độ của ' + U.short(me.name)), h('p.small.muted', 'Tạo link rồi gửi qua Zalo hoặc Messenger. ' + U.short(Store.get(oid).name) + ' mở link là thấy tiến độ của bạn (kèm lời nhắn chưa gửi).'),
           h('button.btn', { onclick: async () => {
@@ -84,11 +84,11 @@ App.register('couple', {
               h('div.row.mt8', h('button.btn.secondary.sm', { onclick: async () => { try { await navigator.clipboard.writeText(url); FX.toast('Đã chép link'); } catch (e) { FX.toast('Hãy chọn và chép thủ công'); } } }, ic('copy'), 'Chép link'),
                 navigator.share ? h('button.btn.secondary.sm', { onclick: () => navigator.share({ title: 'Tiến độ TOEIC của ' + U.short(me.name), url }).catch(() => {}) }, ic('share'), 'Chia sẻ') : null));
           } }, ic('share'), 'Tạo link tiến độ'), codeOut),
-        h('div.col', h('b', '2. Nhận tiến độ của ' + U.short(Store.get(oid).name)), h('p.small.muted', Store.db.snaps[oid] ? 'Cập nhật lần cuối ' + U.ago(Store.db.snaps[oid].at) + '.' : 'Chưa nhận mã nào.'), pasteInp,
+        h('div.col', h('b', '2. Nhận tiến độ của ' + U.short(Store.get(oid).name)), h('p.small.muted', Store.db.snaps[oid] ? 'Cập nhật lần cuối ' + U.ago(Store.db.snaps[oid].at) + '.' : 'Chưa nhận link nào.'), pasteInp,
           h('button.btn.secondary', { onclick: async () => {
             const v = pasteInp.value.trim();
             const code = v.includes('#/sync/') ? v.split('#/sync/')[1] : v;
-            try { const r = await Store.importCode(code); FX.toast(r.stale ? 'Mã này cũ hơn dữ liệu đang có' : 'Đã cập nhật tiến độ của ' + U.short(r.name)); App.refresh(); } catch (e) { FX.toast('Mã không hợp lệ'); }
+            try { const r = await Store.importCode(code); FX.toast(r.stale ? 'Link này cũ hơn dữ liệu đang có' : 'Đã cập nhật tiến độ của ' + U.short(r.name)); App.refresh(); } catch (e) { FX.toast('Link không hợp lệ'); }
           } }, ic('download'), 'Cập nhật'))));
 
     root.append(h('div.layout.mt', h('div.col.g16', duel, cmp), h('div.aside', notes, sync)));

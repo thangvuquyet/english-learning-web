@@ -1,6 +1,6 @@
 const App = (() => {
   const views = {};
-  const TITLES = { home: 'Hôm nay', path: 'Lộ trình 900', vocab: 'Từ vựng', topic: 'Từ vựng', learn: 'Học từ mới', review: 'Ôn tập', words: 'Kho từ', grammar: 'Ngữ pháp', gram: 'Ngữ pháp', listen: 'Listening', read: 'Reading', train: 'Luyện tập', practice: 'Luyện tập', dictation: 'Nghe chép chính tả', speak: 'Phát âm & Nói', mistakes: 'Sổ lỗi sai', tests: 'Thi thử', result: 'Kết quả thi', couple: 'Cùng nhau', stats: 'Thống kê', settings: 'Cài đặt', strat: 'Chiến thuật', redo: 'Làm lại câu sai', exam: 'Phòng thi' };
+  const TITLES = { home: 'Hôm nay', path: 'Lộ trình 900', vocab: 'Từ vựng', topic: 'Từ vựng', learn: 'Học từ mới', review: 'Ôn tập', words: 'Kho từ', grammar: 'Ngữ pháp', gram: 'Ngữ pháp', listen: 'Listening', read: 'Reading', train: 'Luyện tập', practice: 'Luyện tập', dictation: 'Chép chính tả', speak: 'Phát âm & Nói', mistakes: 'Sổ lỗi sai', tests: 'Thi thử', result: 'Kết quả thi', couple: 'Cùng nhau', stats: 'Thống kê', settings: 'Cài đặt', strat: 'Chiến thuật', redo: 'Làm lại câu sai', exam: 'Phòng thi' };
   let current = null, cleanup = null, lastAct = Date.now();
 
   function register(name, view) { views[name] = view; }
@@ -21,7 +21,24 @@ const App = (() => {
     UI.topbar(TITLES[r.name] || 'Pawlish');
     UI.tabbar(r.name);
   }
+  let leaveGuard = null, shownHash = '', asking = false;
+  function guard(active, commit) { leaveGuard = { active, commit }; }
+  const guarded = () => !!(leaveGuard && leaveGuard.active());
+  async function onHashChange() {
+    if (!guarded() || location.hash === shownHash) return render();
+    const target = location.hash;
+    history.pushState(null, '', shownHash || '#/');
+    if (asking) return;
+    asking = true;
+    const ok = await FX.confirm('Rời bài đang làm?', 'Câu đã kiểm tra được lưu. Lựa chọn chưa kiểm tra sẽ mất.', 'Rời bài', 'Ở lại');
+    asking = false;
+    if (!ok || !guarded()) return;
+    leaveGuard.commit && leaveGuard.commit();
+    leaveGuard = null;
+    location.hash = target;
+  }
   async function render() {
+    leaveGuard = null;
     Speech.stop();
     Speech.release();
     FX.closeAll();
@@ -34,8 +51,8 @@ const App = (() => {
     if (r.name === 'sync' && r.params[0]) {
       try {
         const res = await Store.importCode(r.params[0]);
-        FX.toast(res.stale ? 'Mã này cũ hơn dữ liệu đang có' : 'Đã cập nhật tiến độ của ' + res.name + (res.notes ? ' · ' + res.notes + ' lời nhắn mới' : ''));
-      } catch (e) { FX.toast('Không đọc được mã tiến độ'); }
+        FX.toast(res.stale ? 'Link này cũ hơn dữ liệu đang có' : 'Đã cập nhật tiến độ của ' + res.name + (res.notes ? ' · ' + res.notes + ' lời nhắn mới' : ''));
+      } catch (e) { FX.toast('Không đọc được link tiến độ'); }
       if (Store.db.setup) { history.replaceState(null, '', '#/couple'); return render(); }
       history.replaceState(null, '', '#/'); return render();
     }
@@ -57,6 +74,7 @@ const App = (() => {
       console.error(e);
       box.appendChild(UI.empty('Có lỗi khi mở trang này: ' + e.message, 'sad'));
     }
+    shownHash = location.hash;
     root.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -79,7 +97,10 @@ const App = (() => {
     });
     document.body.classList.toggle('reduce-motion', !Store.settings().motion);
     document.body.classList.toggle('nav-mini', !!Store.settings().navMini);
-    addEventListener('hashchange', render);
+    addEventListener('hashchange', onHashChange);
+    addEventListener('beforeunload', e => { if (guarded()) { e.preventDefault(); e.returnValue = ''; } });
+    const pressed = U.debounce(() => document.querySelectorAll('.seg > button, .target-opts > button, button.who-card, button.prof-card').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains('on')))), 60);
+    new MutationObserver(pressed).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
     Store.onChange(() => { if (!document.body.classList.contains('exam-mode')) refreshChrome(); });
     ['pointerdown', 'keydown', 'scroll'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
     setInterval(() => {
@@ -88,6 +109,6 @@ const App = (() => {
     render();
     if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
-  return { register, go, render, refresh: render, boot, applyTheme, TITLES, get current() { return current; } };
+  return { register, go, render, refresh: render, boot, applyTheme, guard, TITLES, get current() { return current; } };
 })();
 document.addEventListener('DOMContentLoaded', () => App.boot());

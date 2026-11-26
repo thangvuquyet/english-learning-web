@@ -83,14 +83,17 @@ const SetRunner = (() => {
     const cnt = h('span.cnt', '0/' + built.n);
     const timerEl = h('span.pill', ic('clock'), '0:00');
     const body = h('div');
-    const wrap = h('div.runner', { style: { maxWidth: '1180px' } }, h('div.run-head', h('button.icon-btn.ghost', { onclick: exit, title: 'Thoát' }, ic('x')), bar, cnt, timerEl), body);
+    const wrap = h('div.runner', { style: { maxWidth: '1180px' } }, h('div.run-head', h('button.icon-btn.ghost', { onclick: exit, title: 'Thoát', 'aria-label': 'Thoát luyện tập' }, ic('x')), bar, cnt, timerEl), body);
     root.appendChild(wrap);
     const foot = h('div.q-foot');
     document.body.appendChild(foot);
     const tick = setInterval(() => { timerEl.lastChild.textContent = U.fmtDur((Date.now() - t0) / 1000); }, 1000);
-    let qTimer = null;
+    let qTimer = null, over = false;
+    const started = () => doneQ > 0 || Object.keys(answers).length > 0;
     async function exit() {
-      if (doneQ && doneQ < built.n && !(await FX.confirm('Dừng luyện tập?', 'Các câu đã kiểm tra vẫn được tính vào thống kê.', 'Dừng', 'Làm tiếp'))) return;
+      if (over || !started()) return App.go(o.exitTo || 'home');
+      if (doneQ < built.n && !(await FX.confirm('Dừng luyện tập?', 'Câu đã kiểm tra được tính vào thống kê. Lựa chọn chưa kiểm tra sẽ mất.', 'Dừng', 'Làm tiếp'))) return;
+      if (!doneQ) return App.go(o.exitTo || 'home');
       finish(true);
     }
     function draw() {
@@ -106,12 +109,12 @@ const SetRunner = (() => {
       const content = h('div.page-enter');
       if (!st) {
         const q = qs[0];
-        const kids = [h('div.q-kind', q.part <= 4 ? ic('headphones') : ic('book'), 'Part ' + q.part + ' · ' + Bank.PART_NAME[q.part], q.tag && Bank.TAGS[q.tag] && isChecked ? h('span.pill', Bank.TAGS[q.tag]) : null)];
+        const head = h('div.q-kind', q.part <= 4 ? ic('headphones') : ic('book'), 'Part ' + q.part + ' · ' + Bank.PART_NAME[q.part], q.tag && Bank.TAGS[q.tag] && isChecked ? h('span.pill', Bank.TAGS[q.tag]) : null);
+        const kids = [];
         let pl = null;
-        if (q.part === 1) kids.push(Items.p1Visual(q));
         if (q.part === 1 || q.part === 2) {
-          pl = Player.create({ lines: Items.linesOf(q), seed: q.set || q.id, showText: isChecked, gap: 650, autoplay: !isChecked });
-          kids.push(h('div.mt', pl.el));
+          pl = Player.create({ lines: Items.linesOf(q), seed: q.set || q.id, showText: false, collapse: true, gap: 650, autoplay: !isChecked });
+          kids.push(h('div.mt', { style: { marginBottom: '14px' } }, pl.el));
         }
         if (q.part === 5) {
           const s = h('div.q-sent');
@@ -121,12 +124,13 @@ const SetRunner = (() => {
             const tb = UI.bar(1, 'thin warn');
             kids.push(h('div.row.mb', { style: { maxWidth: '260px' } }, ic('timer'), h('div.grow', tb), h('span.xs.muted.qt', '20s')));
             const qs0 = Date.now();
-            qTimer = setInterval(() => { const left = Math.max(0, 20 - (Date.now() - qs0) / 1000); tb.firstChild.style.width = (left / 20 * 100) + '%'; const lab = content.querySelector('.qt'); if (lab) lab.textContent = Math.ceil(left) + 's'; if (!left) { clearInterval(qTimer); tb.classList.add('bad'); } }, 250);
+            qTimer = setInterval(() => { const left = Math.max(0, 20 - (Date.now() - qs0) / 1000); tb.firstChild.style.width = (left / 20 * 100) + '%'; const lab = content.querySelector('.qt'); if (lab) lab.textContent = Math.ceil(left) + 's'; if (!left) { clearInterval(qTimer); tb.classList.add('bad'); if (lab) { lab.textContent = 'Hết 20 giây, chọn ngay!'; lab.parentElement.classList.add('time-up'); FX.sfx.tick(); } } }, 250);
           }
         }
         kids.push(Items.optList(q, { mode, chosen: answers[q.num], forceText: q.part > 2 || isChecked, showText: q.part > 2 || isChecked, onPick: i => { answers[q.num] = i; if (q.part === 5) { const gp = content.querySelector('.gap'); if (gp) gp.textContent = q.opts[i]; } footState(); } }));
         if (isChecked) kids.push(h('div.qblock.mt', { style: { padding: 0, border: 0 } }, Items.whyBox(q, answers[q.num])));
-        content.append(...kids);
+        if (q.part === 1) content.append(head, h('div.p1-split', Items.p1Visual(q), h('div', kids)));
+        else content.append(head, ...kids);
         content._pl = pl;
       } else {
         const blanks = st.part === 6 ? Items.blankMap(st, qs, qs.map(q => answers[q.num]), mode, g.nums) : null;
@@ -158,7 +162,7 @@ const SetRunner = (() => {
         const ok = qs.filter(q => answers[q.num] === q.ans).length;
         foot.className = 'q-foot ' + (ok === qs.length ? 'ok' : 'bad');
         foot.appendChild(h('div.q-foot-in', { style: { maxWidth: '1180px' } },
-          h('div.fb', h('div.fi', ic(ok === qs.length ? 'check' : 'x')), h('div.grow', h('b', qs.length > 1 ? 'Đúng ' + ok + '/' + qs.length + ' câu' : ok ? 'Chính xác' : 'Chưa đúng'), h('div.ex', qs.length > 1 ? 'Xem giải thích dưới mỗi câu. Bấm biểu tượng micro trong lời thoại để nhại lại.' : 'Đọc giải thích bên trên.'))),
+          h('div.fb', h('div.fi', ic(ok === qs.length ? 'check' : 'x')), h('div.grow', h('b', qs.length > 1 ? 'Đúng ' + ok + '/' + qs.length + ' câu' : ok ? 'Chính xác' : 'Chưa đúng'), h('div.ex', qs.length > 1 ? 'Giải thích nằm dưới mỗi câu. Bấm “Hiện lời” rồi biểu tượng micro để nhại lại.' : 'Đáp án đúng: ' + U.LET[qs[0].ans] + '. Giải thích ngay dưới các đáp án.'))),
           h('button.btn.lg' + (ok === qs.length ? '.ok' : '.bad'), { onclick: () => { gi++; draw(); } }, gi + 1 >= groups.length ? 'Xem kết quả' : 'Tiếp tục')));
       }
     }
@@ -182,9 +186,17 @@ const SetRunner = (() => {
       bar.firstChild.style.width = (doneQ / built.n * 100) + '%';
       cnt.textContent = doneQ + '/' + built.n;
       draw();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      requestAnimationFrame(() => {
+        const mark = body.querySelector('.opt.right');
+        const target = mark && (mark.closest('.qblock') || mark.closest('.opts'));
+        if (!target) return;
+        const rect = target.getBoundingClientRect();
+        const fits = rect.bottom + window.scrollY < innerHeight - foot.offsetHeight;
+        window.scrollTo({ top: fits ? 0 : Math.max(0, rect.top + window.scrollY - 76), behavior: 'smooth' });
+      });
     }
     function finish(early) {
+      over = true;
       clearInterval(tick); clearInterval(qTimer);
       document.removeEventListener('keydown', onKey);
       Speech.stop();
@@ -208,13 +220,14 @@ const SetRunner = (() => {
       if (xp) setTimeout(() => { UI.award(xp); FX.sfx.done(); if (pct >= 80) FX.confetti({ n: 100 }); }, 300);
     }
     function onKey(e) {
-      if (e.target.tagName === 'INPUT') return;
+      if (over || FX.busy() || e.target.tagName === 'INPUT') return;
       const g = groups[gi]; if (!g) return;
       const qs = g.nums.map(n => built.qs[n - 1]);
       if (e.key === 'Enter') { e.preventDefault(); const isC = qs.every(q => checked[q.num]); if (isC) { gi++; draw(); } else if (qs.every(q => answers[q.num] != null)) check(); }
       else if (qs.length === 1 && /^[1-4]$/.test(e.key) && !checked[qs[0].num]) { const b = body.querySelectorAll('.opt')[+e.key - 1]; if (b) b.click(); }
     }
     document.addEventListener('keydown', onKey);
+    App.guard(() => !over && started(), () => { over = true; if (xp) Store.addXP(xp); Store.save(true); });
     draw();
     return () => { clearInterval(tick); clearInterval(qTimer); document.removeEventListener('keydown', onKey); foot.remove(); UI.focus(false); };
   }

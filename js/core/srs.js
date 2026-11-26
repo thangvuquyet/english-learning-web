@@ -75,5 +75,15 @@ const SRS = (() => {
     if (card.s >= 21) return 'mature';
     return 'young';
   }
-  return { newCard, grade, preview, introduce, known, retrievability, bucket, DAY };
+  function applyLesson(cards, wordIds, firstOk, review, now = Date.now()) {
+    let added = 0;
+    wordIds.forEach(id => {
+      if (firstOk[id] === undefined) return;
+      const g = firstOk[id] ? 3 : 1;
+      if (!cards[id]) { cards[id] = introduce(null, g, now); added++; }
+      else if (review) cards[id] = grade(cards[id], g, now);
+    });
+    return added;
+  }
+  return { newCard, grade, preview, introduce, applyLesson, known, retrievability, bucket, DAY };
 })();

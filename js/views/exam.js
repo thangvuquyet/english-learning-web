@@ -32,12 +32,16 @@ App.register('exam', {
 
     const timerEl = h('div.timer', ic('clock'), h('span', '00:00'));
     const secEl = h('div.ex-sec', h('span' + (run.sec === 'L' ? '.on' : ''), 'Listening'), h('span' + (run.sec === 'R' ? '.on' : ''), 'Reading'));
-    const sheetBtn = h('button.btn.sm.secondary', { style: { background: 'rgba(255,255,255,.08)', color: '#fff', borderColor: 'rgba(255,255,255,.15)' }, onclick: () => side.classList.toggle('open') }, ic('grid'), h('span', 'Phiếu'));
+    const sheetBtn = h('button.btn.sm.secondary', { style: { background: 'rgba(255,255,255,.08)', color: '#fff', borderColor: 'rgba(255,255,255,.15)' }, 'aria-label': 'Phiếu trả lời', onclick: () => openSheet(!side.classList.contains('open')) }, ic('grid'), h('span', 'Phiếu'));
     const head = h('div.ex-head', Art.brandMark(30), h('div', { style: { minWidth: 0 } }, h('div.t', run.title), h('div.s', (real ? 'Như thi thật' : 'Luyện thi') + ' · ' + built.n + ' câu')), secEl, timerEl, sheetBtn, h('button.btn.sm.lime', { onclick: () => submit(false) }, 'Nộp bài'), h('button.icon-btn.sm', { style: { background: 'transparent', borderColor: 'rgba(255,255,255,.15)', color: '#fff' }, title: 'Thoát (lưu bài làm dở)', onclick: leave }, ic('x')));
     const mainIn = h('div.ex-main-in');
     const side = h('div.ex-side');
     const foot = h('div.ex-foot');
-    root.appendChild(h('div.exam', head, h('div.ex-body', h('div.ex-main', mainIn), side), foot));
+    const shade = h('div.ex-shade', { onclick: () => openSheet(false) });
+    function openSheet(v) { side.classList.toggle('open', v); shade.classList.toggle('open', v); }
+    const onEsc = e => { if (e.key === 'Escape' && !FX.busy()) openSheet(false); };
+    document.addEventListener('keydown', onEsc);
+    root.appendChild(h('div.exam', head, h('div.ex-body', h('div.ex-main', mainIn), side), shade, foot));
 
     function flagBtn(num) {
       const on = run.flags.includes(num);
@@ -56,7 +60,7 @@ App.register('exam', {
     function drawSheet() {
       U.clear(side);
       const answered = Object.keys(run.answers).filter(k => run.answers[k] != null && run.answers[k] >= 0).length;
-      side.appendChild(h('div.sheet-h', h('b', 'Phiếu trả lời'), h('span.pill', answered + '/' + built.n)));
+      side.appendChild(h('div.sheet-h', h('b', 'Phiếu trả lời'), h('span.row.g6', h('span.pill', answered + '/' + built.n), h('button.icon-btn.sm.sheet-x', { 'aria-label': 'Đóng phiếu trả lời', title: 'Đóng', onclick: () => openSheet(false) }, ic('x')))));
       const cur = new Set(curGroup ? curGroup.nums : []);
       for (let part = 1; part <= 7; part++) {
         const qs = built.qs.filter(q => q.part === part);
@@ -67,7 +71,7 @@ App.register('exam', {
       side.appendChild(h('div.legend', h('span', h('i', { style: { background: 'var(--brand)' } }), 'Đã trả lời'), h('span', h('i', { style: { background: 'var(--gold)' } }), 'Đánh dấu'), h('span', h('i', { style: { border: '2px solid var(--navy)' } }), 'Đang làm')));
     }
     function jump(num) {
-      side.classList.remove('open');
+      openSheet(false);
       const q = built.qs[num - 1];
       if (q.part <= 4) {
         if (run.sec !== 'L') return FX.toast('Phần nghe đã kết thúc');
@@ -103,7 +107,7 @@ App.register('exam', {
       mainIn.appendChild(stage);
       const part = g.part;
       mainIn.appendChild(h('div.row.mb', h('span.pill.L', 'Part ' + part), h('b', Bank.PART_EN[part]), h('span.small.muted', '· ' + Bank.PART_NAME[part]), h('div.grow'), h('span.small.muted', 'Bài ' + (li + 1) + '/' + Lg.length)));
-      if (part === 1) { mainIn.appendChild(Items.p1Visual(qs[0])); mainIn.appendChild(h('div.mt', qb(qs[0]))); }
+      if (part === 1) mainIn.appendChild(h('div.p1-split', Items.p1Visual(qs[0]), qb(qs[0])));
       else if (part === 2) mainIn.appendChild(qb(qs[0]));
       else {
         mainIn.appendChild(h('p.small.muted.mb', Items.intro(g.set, g.nums)));
@@ -115,6 +119,7 @@ App.register('exam', {
     }
     function drawFootL() {
       U.clear(foot);
+      foot.classList.toggle('note', real);
       if (real) { foot.appendChild(h('span.small.muted', 'Phần nghe chạy tự động như thi thật. Chọn đáp án ngay khi nghe.')); return; }
       foot.append(
         h('button.btn.secondary.sm', { onclick: () => playListening(run.lPos) }, ic('repeat'), 'Phát lại bài này'),
@@ -210,6 +215,7 @@ App.register('exam', {
         mainIn.appendChild(h('div.stimulus', h('div.s-left', h('p.small.muted.mb', Items.intro(g.set, g.nums)), Items.stimulus(g.set, { mode: 'exam', blanks, onBlank: k => { const el = mainIn.querySelector('#q' + g.nums[k - 1]); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } })), h('div.s-right', qs.map(qb))));
       }
       U.clear(foot);
+      foot.classList.remove('note');
       foot.append(h('span.small.muted', 'Hết giờ app tự nộp bài'), h('div.ex-nav',
         run.rPage > 0 ? h('button.btn.secondary', { onclick: () => { run.rPage--; save(); drawReading(); window.scrollTo(0, 0); } }, ic('back'), 'Trang trước') : null,
         run.rPage + 1 < pages.length ? h('button.btn', { onclick: () => { run.rPage++; save(); drawReading(); window.scrollTo(0, 0); } }, 'Trang tiếp', ic('chevron')) : h('button.btn.ok', { onclick: () => submit(false) }, ic('check'), 'Nộp bài')));
@@ -232,11 +238,13 @@ App.register('exam', {
     }
     async function submit(force) {
       if (run.status !== 'running') return;
-      const left = built.n - Object.keys(run.answers).length;
+      const answered = built.qs.filter(q => run.answers[q.num] != null && run.answers[q.num] >= 0).length;
+      const left = built.n - answered;
       if (!force) {
-        const wasPlaying = playing;
-        if (wasPlaying && real) { }
-        if (!(await FX.confirm('Nộp bài?', left ? 'Còn ' + left + ' câu chưa trả lời, sẽ tính là sai.' : 'Bạn đã trả lời đủ ' + built.n + ' câu.', 'Nộp bài', 'Làm tiếp'))) return;
+        const short = !Score.countable(answered, built.n);
+        const msg = short ? 'Bạn mới trả lời ' + answered + '/' + built.n + ' câu. Cần ít nhất một nửa thì bài mới được tính điểm, XP và chuỗi ngày.' : left ? 'Còn ' + left + ' câu chưa trả lời, sẽ tính là sai.' : 'Bạn đã trả lời đủ ' + built.n + ' câu.';
+        if (!(await FX.confirm(short ? 'Nộp khi chưa đủ câu?' : 'Nộp bài?', msg, short ? 'Nộp để xem đáp án' : 'Nộp bài', 'Làm tiếp'))) return;
+        if (run.status !== 'running') return;
       }
       token++; Speech.stop(); clearInterval(tick);
       if (run.sec === 'R' && rStartAt) run.rUsed = (Date.now() - rStartAt) / 1000;
@@ -248,16 +256,19 @@ App.register('exam', {
         if (ok) okN++;
         const r = parts[q.part] = parts[q.part] || [0, 0];
         r[1]++; if (ok) r[0]++;
-        Store.record(q.part, ok, q.id, q.tag);
       });
-      const sc = Score.fromParts(parts);
+      const rec = Store.recordTest(built.qs, run.answers);
+      const sc = rec.counted ? Score.fromParts(parts) : { L: null, R: null, T: null };
       const secs = Math.round((Date.now() - run.startedAt) / 1000);
-      const sum = { id: run.id, kind: run.kind, seedName: run.seedName, at: Date.now(), L: sc.L, R: sc.R, T: sc.T, parts, secs, n: built.n, okN, acc: okN / built.n, mode: run.mode };
-      if (run.kind === 'placement') p.level0 = { at: Date.now(), acc: { L: sc.lPct != null ? Math.max(.25, sc.lPct) : .55, R: sc.rPct != null ? Math.max(.25, sc.rPct) : .55 }, L: sc.L, R: sc.R, T: sc.T };
-      Store.addTest(sum);
-      ExamDB.saveRes({ id: run.id, at: sum.at, kind: run.kind, title: run.title, blocks: run.blocks, answers: run.answers, flags: run.flags, secs });
+      const sum = { id: run.id, kind: run.kind, seedName: run.seedName, at: Date.now(), L: sc.L, R: sc.R, T: sc.T, parts, secs, n: built.n, okN, answered: rec.answered, counted: rec.counted, acc: okN / built.n, mode: run.mode };
+      if (rec.counted) {
+        if (run.kind === 'placement') p.level0 = { at: Date.now(), acc: { L: sc.lPct != null ? Math.max(.25, sc.lPct) : .55, R: sc.rPct != null ? Math.max(.25, sc.rPct) : .55 }, L: sc.L, R: sc.R, T: sc.T };
+        Store.addTest(sum);
+      }
+      ExamDB.saveRes({ id: run.id, at: sum.at, kind: run.kind, title: run.title, blocks: run.blocks, answers: run.answers, flags: run.flags, secs, sum: rec.counted ? null : sum });
       ExamDB.clearRun();
-      Store.addXP({ full: 60, mini: 35, listening: 30, reading: 30, placement: 20 }[run.kind] || 20);
+      if (rec.counted) Store.addXP({ full: 60, mini: 35, listening: 30, reading: 30, placement: 20 }[run.kind] || 20);
+      else Store.save(true);
       FX.sfx.stamp();
       App.go('result', run.id);
     }
@@ -267,6 +278,6 @@ App.register('exam', {
       if (!Speech.available()) setStage('Trình duyệt chưa có giọng đọc tiếng Anh. Hãy dùng Chrome hoặc Edge.', false);
       setTimeout(() => playListening(run.lPos || 0), 900);
     } else startReading();
-    return () => { token++; clearInterval(tick); Speech.stop(); if (run.status === 'running') save(); document.body.classList.remove('exam-mode'); };
+    return () => { token++; clearInterval(tick); Speech.stop(); document.removeEventListener('keydown', onEsc); if (run.status === 'running') save(); document.body.classList.remove('exam-mode'); };
   }
 });

@@ -53,11 +53,11 @@ const UI = (() => {
     ['Học', [['vocab', 'cards', 'Từ vựng'], ['grammar', 'blocks', 'Ngữ pháp']]],
     ['Luyện', [['listen', 'headphones', 'Listening'], ['read', 'book', 'Reading'], ['speak', 'mic', 'Phát âm & Nói'], ['mistakes', 'target', 'Sổ lỗi sai']]],
     ['Thi', [['tests', 'exam', 'Thi thử']]],
-    ['Đôi ta', [['couple', 'users', 'Cùng nhau'], ['stats', 'chart', 'Thống kê']]],
+    ['Theo dõi', [['couple', 'users', 'Cùng nhau'], ['stats', 'chart', 'Thống kê']]],
     [null, [['settings', 'sliders', 'Cài đặt']]]
   ];
   const ACTIVE = { home: 'home', path: 'path', vocab: 'vocab', topic: 'vocab', learn: 'vocab', review: 'vocab', words: 'vocab', grammar: 'grammar', gram: 'grammar', listen: 'listen', dictation: 'listen', read: 'read', speak: 'speak', mistakes: 'mistakes', redo: 'mistakes', practice: 'listen', tests: 'tests', exam: 'tests', result: 'tests', couple: 'couple', stats: 'stats', settings: 'settings', train: 'listen', strat: 'path', unitcheck: 'path' };
-  const TABS = [['home', 'home', 'Hôm nay'], ['path', 'route', 'Lộ trình'], ['train', 'zap', 'Luyện'], ['tests', 'exam', 'Thi thử'], ['couple', 'users', 'Đôi ta']];
+  const TABS = [['home', 'home', 'Hôm nay'], ['path', 'route', 'Lộ trình'], ['train', 'zap', 'Luyện'], ['tests', 'exam', 'Thi thử'], ['couple', 'users', 'Cùng nhau']];
   const TAB_ACTIVE = { home: 'home', path: 'path', vocab: 'path', topic: 'path', learn: 'path', review: 'path', grammar: 'path', gram: 'path', strat: 'path', words: 'path', train: 'train', listen: 'train', read: 'train', speak: 'train', dictation: 'train', mistakes: 'train', redo: 'train', practice: 'train', tests: 'tests', exam: 'tests', result: 'tests', couple: 'couple', stats: 'couple', unitcheck: 'path' };
 
   function side(route) {
@@ -100,6 +100,9 @@ const UI = (() => {
     App.applyTheme();
     topbar(App.TITLES[App.current ? App.current.name : 'home'] || 'Pawlish');
   }
+  function chip(cls, label, to, ...kids) {
+    return h('button.tb-chip.' + cls, { type: 'button', title: label, 'aria-label': label, onclick: () => App.go(to) }, ...kids);
+  }
   function topbar(title, crumb) {
     const bar = document.getElementById('topbar');
     clear(bar);
@@ -110,10 +113,10 @@ const UI = (() => {
       h('div.tb-title', Art.brandMark(30), h('h1', title || 'Pawlish'), crumb ? h('span.crumb', crumb) : null),
       h('div.tb-right',
         h('button.tb-search', { onclick: () => Palette.open(), title: 'Tìm nhanh (Ctrl K hoặc /)' }, ic('search'), h('span', 'Tìm nhanh'), h('kbd', 'Ctrl K')),
-        h('button.icon-btn.sm', { onclick: toggleTheme, title: 'Chế độ sáng, tối', 'aria-label': 'Đổi chế độ sáng tối' }, ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')),
-        h('span.tb-chip.flame' + (sv.today ? '' : '.off'), { title: sv.today ? 'Chuỗi ngày học' : 'Học hôm nay để giữ chuỗi' }, ic('flame'), sv.n),
-        h('span.tb-chip.xp', { title: 'Tổng XP' }, ic('star'), p.xp.toLocaleString('vi-VN')),
-        h('span.tb-chip.goal', { title: `Mục tiêu hôm nay: ${Store.todayXP(p)}/${p.goal} XP` }, ring(g, { size: 28, stroke: 4, color: g >= 1 ? 'var(--ok)' : 'var(--brand)', label: '' }), h('span', Math.min(100, Math.round(g * 100)) + '%')),
+        h('button.icon-btn.sm.tb-theme', { onclick: toggleTheme, title: 'Chế độ sáng, tối', 'aria-label': 'Đổi chế độ sáng tối' }, ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')),
+        chip('flame' + (sv.today ? '' : '.off'), (sv.today ? 'Chuỗi ngày học: ' : 'Học hôm nay để giữ chuỗi: ') + sv.n + ' ngày', 'stats', ic('flame'), sv.n),
+        chip('xp', 'Tổng ' + p.xp.toLocaleString('vi-VN') + ' XP. Xem thống kê', 'stats', ic('star'), p.xp.toLocaleString('vi-VN')),
+        chip('goal', `Mục tiêu hôm nay: ${Store.todayXP(p)}/${p.goal} XP. Xem kế hoạch`, 'home', ring(g, { size: 28, stroke: 4, color: g >= 1 ? 'var(--ok)' : 'var(--brand)', label: '' }), h('span', Math.min(100, Math.round(g * 100)) + '%')),
         h('button.tb-me', { onclick: meMenu, title: 'Tài khoản' }, Art.avatar(p.id, 'sm', { ring: true }))));
   }
   function tabbar(route) {
@@ -132,6 +135,7 @@ const UI = (() => {
         h('button.li', { onclick: () => { close(); switcher(); } }, h('span.tile-ic.sm', ic('swap')), h('div.grow', h('div.t', 'Đổi người học'), h('div.d', 'Chuyển sang ' + U.short(Store.get(Store.otherId()).name))), ic('chevron', 'chev')),
         h('button.li', { onclick: () => { close(); App.go('stats'); } }, h('span.tile-ic.sm', ic('chart')), h('div.grow', h('div.t', 'Thống kê')), ic('chevron', 'chev')),
         h('button.li', { onclick: () => { close(); App.go('mistakes'); } }, h('span.tile-ic.sm', ic('target')), h('div.grow', h('div.t', 'Sổ lỗi sai')), ic('chevron', 'chev')),
+        h('button.li', { onclick: () => { close(); toggleTheme(); } }, h('span.tile-ic.sm', ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')), h('div.grow', h('div.t', document.documentElement.dataset.theme === 'dark' ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối')), ic('chevron', 'chev')),
         h('button.li', { onclick: () => { close(); App.go('settings'); } }, h('span.tile-ic.sm', ic('sliders')), h('div.grow', h('div.t', 'Cài đặt')), ic('chevron', 'chev')))));
   }
   function switcher() {

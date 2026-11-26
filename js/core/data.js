@@ -56,9 +56,17 @@ const D = (() => {
     return d ? '/' + d + '/' : '';
   }
   function search(q) {
-    q = q.trim().toLowerCase();
+    q = q.trim().toLowerCase().normalize('NFC');
     if (!q) return [];
-    return words.filter(w => w.w.toLowerCase().includes(q) || w.vi.toLowerCase().includes(q)).slice(0, 60);
+    const plain = U.fold(q) === q;
+    const norm = s => plain ? U.fold(s) : s.toLowerCase().normalize('NFC');
+    const scored = [];
+    words.forEach((w, i) => {
+      const en = w.w.toLowerCase(), vi = norm(w.vi);
+      const rank = en === q ? 0 : en.startsWith(q) ? 1 : en.includes(q) ? 2 : (' ' + vi).includes(' ' + q) ? 3 : vi.includes(q) ? 4 : -1;
+      if (rank >= 0) scored.push([rank, i, w]);
+    });
+    return scored.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 60).map(x => x[2]);
   }
   return { POS, POS_SHORT, topics, topicById, words, byId, dueCards, topicProgress, newWords, nextTopic, cardStats, ipaOf, search, slug };
 })();

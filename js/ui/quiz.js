@@ -6,15 +6,16 @@ const Quiz = (() => {
   function run(root, o) {
     UI.focus(true);
     const queue = o.items.slice();
-    const total = queue.filter(x => x.type !== 'intro').length;
-    let idx = 0, doneN = 0, combo = 0, maxCombo = 0, okFirst = 0, scored = 0, xp = 0, ended = false;
+    let total = queue.filter(x => x.type !== 'intro').length;
+    const introTotal = queue.length - total;
+    let idx = 0, doneN = 0, introN = 0, combo = 0, maxCombo = 0, okFirst = 0, scored = 0, xp = 0, ended = false;
     const t0 = Date.now();
     const seen = new Set();
     const mistakes = [];
     let speakOff = false;
     const bar = UI.bar(0, 'thick');
-    const cnt = h('span.cnt', '0/' + total);
-    const head = h('div.run-head', h('button.icon-btn.ghost', { title: 'Thoát', onclick: exit }, ic('x')), bar, cnt);
+    const cnt = h('span.cnt', '0/' + queue.length);
+    const head = h('div.run-head', h('button.icon-btn.ghost', { title: 'Thoát', 'aria-label': 'Thoát bài học', onclick: exit }, ic('x')), bar, cnt);
     const body = h('div.run-body');
     const wrap = h('div.runner', head, body);
     root.appendChild(wrap);
@@ -22,15 +23,17 @@ const Quiz = (() => {
     document.body.appendChild(foot);
     let cur = null, state = 'answer';
 
+    const leave = () => o.onExit ? o.onExit() : App.go(o.exitTo || 'home');
     async function exit() {
-      if (ended) return o.onExit ? o.onExit() : App.go(o.exitTo || 'home');
-      if (doneN > 0 && !(await FX.confirm('Dừng bài này?', 'Tiến độ các câu đã làm vẫn được lưu.', 'Dừng', 'Học tiếp'))) return;
+      if (ended || !seen.size) return leave();
+      if (!(await FX.confirm('Dừng bài này?', 'Câu đã trả lời được lưu. Phần chưa trả lời chưa tính là đã học.', 'Dừng', 'Học tiếp'))) return;
       finish(true);
     }
     function setProgress() {
-      bar.firstChild.style.width = (total ? doneN / total * 100 : 0) + '%';
+      const done = doneN + introN, all = total + introTotal;
+      bar.firstChild.style.width = (all ? done / all * 100 : 0) + '%';
       bar.classList.toggle('hot', combo >= 5);
-      cnt.textContent = doneN + '/' + total;
+      cnt.textContent = done + '/' + all;
     }
     function footAnswer(canCheck, label = 'Kiểm tra') {
       U.clear(foot); foot.className = 'q-foot';
@@ -218,9 +221,11 @@ const Quiz = (() => {
     }
     function skipSpeak() {
       speakOff = true;
-      for (let k = queue.length - 1; k > idx; k--) if (queue[k].type === 'speak') queue.splice(k, 1);
+      for (let k = queue.length - 1; k > idx; k--) if (queue[k].type === 'speak') { queue.splice(k, 1); total--; }
       queue.splice(idx, 1);
+      total--;
       doneN = Math.min(doneN, total);
+      setProgress();
       render();
     }
     function check(skipped) {
@@ -253,9 +258,17 @@ const Quiz = (() => {
       footResult(ok, item, res);
     }
     function next() {
-      if (cur && cur.item.type === 'intro') { doneN += 0; }
+      if (cur && cur.item.type === 'intro') { introN++; setProgress(); }
       idx++;
       render();
+    }
+    function summary(early) {
+      const acc = scored ? okFirst / scored : 0;
+      const perfect = !early && scored >= 5 && okFirst === scored;
+      if (!early && scored) xp += o.bonus != null ? o.bonus : 5;
+      if (perfect) { xp += 5; Store.P().stats.perfect++; Store.bump('perfect'); }
+      const secs = Math.round((Date.now() - t0) / 1000);
+      return { early, acc, okFirst, scored, xp, perfect, secs, maxCombo, mistakes, speakOff };
     }
     function finish(early) {
       ended = true;
@@ -264,12 +277,8 @@ const Quiz = (() => {
       foot.remove();
       U.clear(body);
       head.style.visibility = 'hidden';
-      const acc = scored ? okFirst / scored : 0;
-      const perfect = !early && scored >= 5 && okFirst === scored;
-      if (!early && scored) xp += o.bonus != null ? o.bonus : 5;
-      if (perfect) { xp += 5; Store.P().stats.perfect++; Store.bump('perfect'); }
-      const secs = Math.round((Date.now() - t0) / 1000);
-      const result = { early, acc, okFirst, scored, xp, perfect, secs, maxCombo, mistakes, speakOff };
+      const result = summary(early);
+      const { acc, perfect, secs } = result;
       if (o.onDone) o.onDone(result);
       const m = Store.db.active === 'cho' ? 'dog' : 'cat';
       const pct = Math.round(acc * 100);
@@ -296,12 +305,19 @@ const Quiz = (() => {
       return it.title || it.answer || 'Câu hỏi';
     }
     function onKey(e) {
-      if (ended || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (ended || FX.busy() || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       if (e.key === 'Escape') { exit(); return; }
       if (e.key === 'Enter') { e.preventDefault(); if (state === 'answer') { if (cur.item.type === 'intro') next(); else check(); } else next(); return; }
       if (state === 'answer' && cur.key && /^[1-4]$/.test(e.key)) cur.key(e.key);
     }
     document.addEventListener('keydown', onKey);
+    App.guard(() => !ended && seen.size > 0, () => {
+      ended = true;
+      const result = summary(true);
+      if (o.onDone) o.onDone(result);
+      if (result.xp) Store.addXP(result.xp);
+      Store.save(true);
+    });
     setProgress();
     render();
     return () => { document.removeEventListener('keydown', onKey); foot.remove(); UI.focus(false); };

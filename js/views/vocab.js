@@ -47,7 +47,7 @@ App.register('vocab', {
     const due = D.dueCards(p).length;
     const cs = D.cardStats(p);
     const learned = Object.keys(p.cards).length;
-    const q = h('input.input', { placeholder: 'Tìm từ tiếng Anh hoặc nghĩa tiếng Việt…', style: { maxWidth: '360px' } });
+    const q = h('input.input', { type: 'search', placeholder: 'Tìm từ tiếng Anh hoặc nghĩa tiếng Việt…', 'aria-label': 'Tìm từ vựng', style: { maxWidth: '360px' } });
     const res = h('div');
     q.addEventListener('input', U.debounce(() => { U.clear(res); const list = D.search(q.value); if (q.value.trim()) res.appendChild(h('div.card.mt', list.length ? h('div.list.wlist', list.map(w => VocabUI.wordRow(w, p))) : h('div.muted', 'Không tìm thấy từ nào.'))); }, 200));
     root.append(UI.pageHead('Từ vựng TOEIC', D.words.length.toLocaleString('vi-VN') + ' từ theo ' + D.topics.length + ' chủ đề công sở. Học theo nhóm nhỏ, ôn đúng thời điểm vàng bằng thuật toán FSRS.',
@@ -109,11 +109,7 @@ App.register('learn', {
       },
       onDone: r => {
         const now = Date.now();
-        words.forEach(w => {
-          const ok = firstOk[w.id] !== false;
-          if (!p.cards[w.id]) p.cards[w.id] = SRS.introduce(null, ok ? 3 : 1, now);
-          else if (reviewMode) p.cards[w.id] = SRS.grade(p.cards[w.id], ok ? 3 : 1, now);
-        });
+        SRS.applyLesson(p.cards, words.map(w => w.id), firstOk, reviewMode, now);
         if (!r.early) { p.stats.lessons++; Store.bump('lessons'); p.topics[t.id] = { at: now, acc: r.acc }; }
         Store.save(true);
       },
@@ -129,17 +125,26 @@ App.register('words', {
     let filter = 'all', topic = '';
     const list = h('div.list.wlist');
     const seg = h('div.seg', [['all', 'Tất cả'], ['learned', 'Đã học'], ['weak', 'Sắp quên'], ['new', 'Chưa học']].map(([k, t]) => h('button' + (k === filter ? '.on' : ''), { onclick: e => { filter = k; [...seg.children].forEach(x => x.classList.toggle('on', x === e.currentTarget)); draw(); } }, t)));
-    const sel = h('select.select', { style: { maxWidth: '260px' }, onchange: e => { topic = e.target.value; draw(); } }, h('option', { value: '' }, 'Mọi chủ đề'), D.topics.map(t => h('option', { value: t.id }, t.t)));
-    function draw() {
+    const sel = h('select.select', { style: { maxWidth: '260px' }, 'aria-label': 'Chủ đề', onchange: e => { topic = e.target.value; draw(); } }, h('option', { value: '' }, 'Mọi chủ đề'), D.topics.map(t => h('option', { value: t.id }, t.t)));
+    const find = h('input.input', { type: 'search', placeholder: 'Lọc theo từ hoặc nghĩa…', 'aria-label': 'Lọc từ', style: { maxWidth: '260px' } });
+    find.addEventListener('input', U.debounce(() => draw(), 200));
+    const more = h('div.center.mt');
+    const STEP = 60;
+    let shown = STEP;
+    function draw(keep) {
+      if (!keep) shown = STEP;
       U.clear(list);
-      let ws = D.words.filter(w => !topic || w.topic === topic);
+      U.clear(more);
+      let ws = find.value.trim() ? D.search(find.value) : D.words;
+      ws = ws.filter(w => !topic || w.topic === topic);
       if (filter === 'learned') ws = ws.filter(w => p.cards[w.id]);
       if (filter === 'new') ws = ws.filter(w => !p.cards[w.id]);
       if (filter === 'weak') ws = ws.filter(w => p.cards[w.id] && UI.memLevel(p.cards[w.id]) <= 2);
-      ws.slice(0, 400).forEach(w => list.appendChild(VocabUI.wordRow(w, p)));
+      ws.slice(0, shown).forEach(w => list.appendChild(VocabUI.wordRow(w, p)));
       if (!ws.length) list.appendChild(UI.empty('Không có từ nào trong mục này.'));
+      if (ws.length > shown) more.appendChild(h('button.btn.secondary', { onclick: () => { shown += STEP * 2; draw(true); } }, 'Xem thêm (' + shown + '/' + ws.length + ')'));
     }
-    root.append(h('div.mb', UI.back('vocab', 'Từ vựng')), UI.pageHead('Kho từ', 'Bấm vào từ để xem phiên âm, ví dụ, họ từ và luyện phát âm.'), h('div.row.wrap.mb', seg, sel), h('div.card', list));
+    root.append(h('div.mb', UI.back('vocab', 'Từ vựng')), UI.pageHead('Kho từ', 'Bấm vào từ để xem phiên âm, ví dụ, họ từ và luyện phát âm.'), h('div.row.wrap.mb', seg, sel, find), h('div.card', list, more));
     draw();
   }
 });

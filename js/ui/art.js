@@ -1,7 +1,7 @@
 const Art = (() => {
   const { h } = U;
   const OPT = {
-    cat: { collar: '#3048E0', tag: '#F2B705' },
+    cat: { collar: '#0F9AA3', tag: '#F2B705' },
     dog: { collar: '#7B5CE6', tag: '#F2B705' }
   };
   function mascot(kind = 'cat', mood = 'happy', size = '') {

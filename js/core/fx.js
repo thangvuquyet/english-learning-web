@@ -120,23 +120,37 @@ const FX = (() => {
   }
 
   let modalStack = [];
+  const FOCUSABLE = 'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
   function modal(content, opts = {}) {
     const root = document.getElementById('modal-root');
-    const box = h('div.modal' + (opts.wide ? '.wide' : '') + (opts.cls ? '.' + opts.cls : ''), { role: 'dialog', 'aria-modal': 'true' });
+    const box = h('div.modal' + (opts.wide ? '.wide' : '') + (opts.cls ? '.' + opts.cls : ''), { role: 'dialog', 'aria-modal': 'true', tabindex: '-1' });
     const back = h('div.modal-back', box);
+    const opener = document.activeElement;
     const close = () => {
       back.remove();
       modalStack = modalStack.filter(m => m !== close);
       document.removeEventListener('keydown', onKey);
+      if (opener && opener.isConnected && opener.focus) opener.focus({ preventScroll: true });
       opts.onClose && opts.onClose();
     };
-    const onKey = e => { if (e.key === 'Escape' && modalStack[modalStack.length - 1] === close) close(); };
+    const onKey = e => {
+      if (modalStack[modalStack.length - 1] !== close) return;
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab') return;
+      const list = [...box.querySelectorAll(FOCUSABLE)].filter(x => x.offsetParent);
+      if (!list.length) { e.preventDefault(); return; }
+      const i = list.indexOf(document.activeElement);
+      const next = e.shiftKey ? (i <= 0 ? list.length - 1 : i - 1) : (i < 0 || i >= list.length - 1 ? 0 : i + 1);
+      e.preventDefault();
+      list[next].focus();
+    };
     if (!opts.noClose) box.appendChild(h('button.modal-x', { onclick: close, 'aria-label': 'Đóng' }, Icon.svg('x')));
     box.appendChild(typeof content === 'function' ? content(close) : content);
     back.addEventListener('click', e => { if (e.target === back && !opts.noClose) close(); });
-    document.addEventListener('keydown', onKey);
+    setTimeout(() => { if (modalStack.includes(close)) document.addEventListener('keydown', onKey); }, 0);
     root.appendChild(back);
     modalStack.push(close);
+    setTimeout(() => { if (box.isConnected && !box.contains(document.activeElement)) box.focus({ preventScroll: true }); }, 30);
     return close;
   }
   function closeAll() { [...modalStack].forEach(c => c()); }
@@ -211,5 +225,6 @@ const FX = (() => {
     setTimeout(() => btn.focus({ preventScroll: true }), 400);
   }
   function celeBusy() { return celeOn; }
-  return { sfx, confetti, burstAt, toast, xpFloat, modal, closeAll, confirm, motionOk, countUp, banner, flame, cele, celeBusy };
+  const busy = () => celeOn || modalStack.length > 0;
+  return { sfx, confetti, burstAt, toast, xpFloat, modal, closeAll, confirm, motionOk, countUp, banner, flame, cele, celeBusy, busy };
 })();

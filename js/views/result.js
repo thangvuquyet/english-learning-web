@@ -3,9 +3,10 @@ App.register('result', {
     const { h } = U;
     const ic = n => Icon.svg(n);
     const p = Store.P();
-    const sum = p.tests.find(t => t.id === params[0]);
     const res = ExamDB.getRes(params[0]);
+    const sum = p.tests.find(t => t.id === params[0]) || (res && res.sum);
     if (!sum) return root.appendChild(UI.empty('Không tìm thấy kết quả này.'));
+    const unscored = sum.counted === false;
     const built = res ? Bank.build({ blocks: res.blocks }) : null;
     const prev = p.tests.filter(t => t.kind === sum.kind && t.at < sum.at && t.T != null).slice(-1)[0];
     const target = p.target;
@@ -17,7 +18,8 @@ App.register('result', {
       h('div.res-hero',
         h('div',
           h('div.eyebrow', { style: { color: '#AEB7DD' } }, placement ? 'Mức xuất phát của ' + U.short(p.name) : (Bank.SPECS[sum.kind] || {}).title + ' · ' + U.fmtDate(sum.at)),
-          T != null ? h('div.row', { style: { alignItems: 'baseline', gap: '6px', marginTop: '6px' } }, scoreEl, h('small', { style: { color: '#9AA4CF', fontWeight: 600 } }, '/ 990')) : h('div.score-big', (sum.L != null ? sum.L : sum.R), h('small', '/ 495')),
+          unscored ? h('div', { style: { fontSize: '28px', fontWeight: 800, color: '#fff', marginTop: '8px', letterSpacing: '-.02em' } }, 'Chưa tính điểm')
+            : T != null ? h('div.row', { style: { alignItems: 'baseline', gap: '6px', marginTop: '6px' } }, scoreEl, h('small', { style: { color: '#9AA4CF', fontWeight: 600 } }, '/ 990')) : h('div.score-big', (sum.L != null ? sum.L : sum.R), h('small', '/ 495')),
           h('div.row.wrap.mt8',
             T != null ? h('span.band', { style: { '--c': Score.band(T).color } }, h('i'), Score.band(T).vi) : null,
             prev && T != null ? h('span.band', { style: { '--c': T >= prev.T ? 'var(--lime)' : '#FF8A8E' } }, h('i'), (T >= prev.T ? '+' : '') + (T - prev.T) + ' so với lần trước') : null)),
@@ -29,7 +31,8 @@ App.register('result', {
             h('span', ic('checkCircle'), ' Đúng ' + sum.okN + '/' + sum.n + ' câu'),
             h('span', ic('clock'), ' ' + U.fmtDur(sum.secs)),
             sum.mode ? h('span', ic('sliders'), ' ' + (sum.mode === 'real' ? 'Như thi thật' : 'Luyện thi')) : null),
-          T != null ? h('p.mt', { style: { color: '#D3D8EE' } }, T >= target ? 'Đã đạt mục tiêu ' + target + '. Duy trì bằng 1 đề rút gọn mỗi tuần và ôn từ đến hạn mỗi ngày.' : 'Còn ' + (target - T) + ' điểm nữa tới mục tiêu ' + target + '. Tập trung vào các Part có độ chính xác thấp bên dưới.') : null)));
+          T != null ? h('p.mt', { style: { color: '#D3D8EE' } }, T >= target ? 'Đã đạt mục tiêu ' + target + '. Duy trì bằng 1 đề rút gọn mỗi tuần và ôn từ đến hạn mỗi ngày.' : 'Còn ' + (target - T) + ' điểm nữa tới mục tiêu ' + target + '. Tập trung vào các Part có độ chính xác thấp bên dưới.') : null,
+          unscored ? h('p.mt', { style: { color: '#D3D8EE' } }, 'Bạn mới trả lời ' + sum.answered + '/' + sum.n + ' câu. Cần ít nhất một nửa thì bài mới được quy đổi điểm, tính XP, chuỗi ngày và mức xuất phát. Bạn vẫn xem lại được đáp án bên dưới.') : null)));
     if (T != null) setTimeout(() => FX.countUp(scoreEl, T, { dur: 1300, ticks: true }), 200);
     root.appendChild(h('div.row.mb', UI.back('tests', 'Thi thử'), h('div.grow'), h('button.btn.secondary.sm', { onclick: () => App.go('home') }, ic('home'), 'Trang chủ')));
     root.appendChild(hero);
@@ -51,10 +54,11 @@ App.register('result', {
       return h('div.plan-item', { onclick: () => App.go('practice', w.k) }, h('span.tile-ic' + (w.k >= 5 ? '.R' : ''), ic(w.k >= 5 ? 'book' : 'headphones')), h('div.grow', h('div.t', 'Luyện Part ' + w.k + ' · ' + Bank.PART_NAME[w.k]), h('div.d', 'Đúng ' + Math.round(w.acc * 100) + '%, cần khoảng ' + Math.round(need * 100) + '%' + (s ? ' · đọc chiến thuật “' + s.t + '”' : ''))), ic('chevron', 'chev'));
     });
     root.appendChild(h('div.grid.g2.mt2',
-      h('div.card', h('div.card-h', h('h3', 'Kết quả theo Part'), h('span.r.small.muted', 'Vạch đen: mức cần cho ' + target)), partRows),
-      h('div.card', h('div.card-h', h('h3', 'Dạng câu cần cải thiện')), tags.length ? h('table.tbl', h('tbody', tags.map(([t, v]) => h('tr', h('td', { style: { fontWeight: 600 } }, Bank.TAGS[t]), h('td.r', h('span.acc.' + UI.accCls(v.ok / v.n), v.ok + '/' + v.n)), h('td.r', h('button.btn.sm.ghost', { onclick: () => App.go('practice', v.part, t) }, 'Luyện')))))) : h('p.muted', 'Chưa đủ dữ liệu theo dạng câu.'))));
-    if (recs.length) root.append(UI.secHead('Nên làm tiếp', 'Gợi ý theo kết quả bài này'), h('div', recs));
-    if (placement) root.appendChild(h('div.callout.tip.mt', ic('route'), h('div', h('b', 'Lộ trình đã được cá nhân hóa. '), 'Điểm dự đoán trên trang chủ sẽ cập nhật sau mỗi bài luyện. Bắt đầu từ ', h('a', { href: '#/path' }, 'Lộ trình 900'), '.')));
+      h('div.card', h('div.card-h', h('h3', 'Kết quả theo Part'), h('span.r.small.muted', 'Vạch đứng: mức cần cho ' + target)), partRows),
+      h('div.card', h('div.card-h', h('h3', 'Dạng câu cần cải thiện')), tags.length && !unscored ? h('table.tbl', h('tbody', tags.map(([t, v]) => h('tr', h('td', { style: { fontWeight: 600 } }, Bank.TAGS[t]), h('td.r', h('span.acc.' + UI.accCls(v.ok / v.n), v.ok + '/' + v.n)), h('td.r', h('button.btn.sm.ghost', { onclick: () => App.go('practice', v.part, t) }, 'Luyện')))))) : h('p.muted', 'Chưa đủ dữ liệu theo dạng câu.'))));
+    if (recs.length && !unscored) root.append(UI.secHead('Nên làm tiếp', 'Gợi ý theo kết quả bài này'), h('div', recs));
+    if (placement && unscored) root.appendChild(h('div.callout.warn.mt', ic('alert'), h('div.grow', h('b', 'Chưa có mức xuất phát. '), 'Làm lại bài đầu vào và trả lời ít nhất một nửa để app dự đoán điểm.'), h('button.btn.sm', { onclick: () => App.go('tests') }, 'Làm lại')));
+    if (placement && !unscored) root.appendChild(h('div.callout.tip.mt', ic('route'), h('div', h('b', 'Lộ trình đã được cá nhân hóa. '), 'Điểm dự đoán trên trang chủ sẽ cập nhật sau mỗi bài luyện. Bắt đầu từ ', h('a', { href: '#/path' }, 'Lộ trình 900'), '.')));
 
     const oid = Store.otherId(p.id);
     const pv = Store.view(oid);

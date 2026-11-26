@@ -23,10 +23,19 @@ App.register('dictation', {
     UI.focus(true);
     const pool = lv.src().filter(x => x.text.split(' ').length >= 4 && x.text.split(' ').length <= 26);
     const items = U.sample(pool, 5);
-    let i = 0, total = 0, xp = 0;
+    let i = 0, total = 0, xp = 0, answered = 0, finished = false;
     const bar = UI.bar(0, 'thick');
+    const cnt = h('span.cnt', '0/' + items.length);
     const stage = h('div');
-    root.appendChild(h('div.runner', h('div.run-head', h('button.icon-btn.ghost', { onclick: () => App.go('dictation'), title: 'Thoát' }, ic('x')), bar, h('span.cnt', lv.t)), stage));
+    const keep = () => { finished = true; if (xp) Store.addXP(xp); Store.save(true); };
+    async function exit() {
+      if (answered && !finished) {
+        if (!(await FX.confirm('Dừng chép chính tả?', 'Các câu đã kiểm tra vẫn được tính.', 'Dừng', 'Làm tiếp'))) return;
+        keep();
+      }
+      App.go('dictation');
+    }
+    root.appendChild(h('div.runner', h('div.run-head', h('button.icon-btn.ghost', { onclick: exit, title: 'Thoát', 'aria-label': 'Thoát chép chính tả' }, ic('x')), bar, cnt), stage));
     const castMap = Speech.cast(['W', 'M', 'N'], 'dict');
     const say = (t, r) => Speech.speak(t, { cast: castMap[items[i].who || 'N'], key: items[i].key, rate: r });
     function keys(t) { return Phon.tokenize(t).flatMap(x => x.keys); }
@@ -34,10 +43,12 @@ App.register('dictation', {
       U.clear(stage);
       if (i >= items.length) return done();
       const it = items[i];
-      const ta = h('textarea.textarea.dict-input', { placeholder: 'Gõ lại câu bạn nghe được…', rows: 3, spellcheck: 'false' });
+      const ta = h('textarea.textarea.dict-input', { placeholder: 'Gõ lại câu bạn nghe được…', rows: 3, spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off', autocomplete: 'off', 'aria-label': 'Câu bạn nghe được' });
+      const hint = h('div.who-err.mt8', { role: 'alert' });
       const out = h('div');
       const checkBtn = h('button.btn.lg', { onclick: check }, 'Kiểm tra');
       ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); check(); } });
+      ta.addEventListener('input', () => { hint.textContent = ''; });
       stage.append(h('div.page-enter',
         h('div.q-kind', ic('edit'), 'Câu ' + (i + 1) + '/' + items.length),
         h('div.q-title', 'Nghe và gõ lại chính xác'),
@@ -45,24 +56,32 @@ App.register('dictation', {
           h('button.audio.lg', { type: 'button', title: 'Nghe lại', onclick: () => say(it.text, 1) }, ic('volume')),
           h('button.btn.secondary', { onclick: () => say(it.text, .7) }, ic('speed'), 'Nghe chậm'),
           h('span.small.muted', 'Enter để kiểm tra · Shift+Enter xuống dòng')),
-        ta, out, h('div.row.mt', h('div.grow'), checkBtn)));
+        ta, hint, out, h('div.row.mt', h('div.grow'), checkBtn)));
       setTimeout(() => { say(it.text, 1); ta.focus(); }, 300);
       let checked = false;
       function check() {
-        if (checked) { i++; bar.firstChild.style.width = (i / items.length * 100) + '%'; return draw(); }
-        if (!ta.value.trim()) return;
+        if (checked) { i++; return draw(); }
+        if (!ta.value.trim()) { hint.textContent = 'Gõ ít nhất một từ rồi bấm Kiểm tra. Chưa nghe rõ thì bấm Nghe chậm.'; ta.focus(); return; }
         checked = true;
+        answered++;
+        bar.firstChild.style.width = (answered / items.length * 100) + '%';
+        cnt.textContent = answered + '/' + items.length;
         const tk = keys(it.text), gk = keys(ta.value);
         const ops = U.diffOps(tk, gk);
-        const disp = h('div.diff', { style: { fontSize: '17px', lineHeight: 1.8 } });
-        let hit = 0;
+        const tokens = Phon.tokenize(it.text);
+        const owner = tokens.flatMap((x, n) => x.keys.map(() => n));
+        const shown = [];
+        let hit = 0, at = 0;
         ops.forEach(([op, a, b]) => {
-          if (op === '=') { hit++; disp.appendChild(h('span.ok', a)); }
-          else if (op === '~') disp.appendChild(h('span.miss', { title: 'Bạn gõ: ' + b }, a));
-          else if (op === '-') disp.appendChild(h('span.miss', a));
-          else disp.appendChild(h('span.extra', b));
-          disp.appendChild(document.createTextNode(' '));
+          if (op === '=') hit++;
+          if (op !== '=' && op !== '~' && op !== '-') { shown.push({ n: -1, text: b, cls: 'extra' }); return; }
+          const n = owner[at++];
+          const last = shown.filter(x => x.n >= 0).pop();
+          if (last && last.n === n) { if (op !== '=') last.cls = 'miss'; return; }
+          shown.push({ n, text: tokens[n] ? tokens[n].d : a, cls: op === '=' ? 'ok' : 'miss', typed: op === '~' ? b : '' });
         });
+        const disp = h('div.diff', { style: { fontSize: '17px', lineHeight: 1.8 } });
+        shown.forEach(x => disp.append(h('span.' + x.cls, x.typed ? { title: 'Bạn gõ: ' + x.typed } : {}, x.text), ' '));
         const acc = tk.length ? hit / tk.length : 0;
         total += acc;
         p.stats.dict++;
@@ -82,6 +101,7 @@ App.register('dictation', {
       }
     }
     function done() {
+      finished = true;
       U.clear(stage);
       const acc = total / items.length;
       Store.save(true);
@@ -92,6 +112,7 @@ App.register('dictation', {
         h('div.row', h('button.btn.secondary.lg', { onclick: () => App.go('dictation', params[0]) }, ic('refresh'), 'Thêm 5 câu'), h('button.btn.lg', { onclick: () => App.go('dictation') }, 'Xong'))));
       UI.award(xp + 3);
     }
+    App.guard(() => !finished && answered > 0, keep);
     draw();
     return () => UI.focus(false);
   }

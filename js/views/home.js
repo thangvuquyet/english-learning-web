@@ -40,10 +40,10 @@ App.register('home', {
 
     const pos = v => ((v - 10) / 980 * 100) + '%';
     const track = h('div.target-track',
-      h('div.zone', { style: { left: pos(800), width: (100 / 980 * 100) + '%' } }),
+      h('div.zone', { style: { left: pos(Math.min(890, target - 50)), width: (100 / 980 * 100) + '%' } }),
       h('div.fill', { style: { width: '0%' } }),
       [10, 250, 500, 750, 990].map(v => h('span.tick', { style: { left: pos(v) } }, v)),
-      h('span.tick', { style: { left: pos(850), top: '-22px', color: 'var(--lime)', fontWeight: 700 } }, 'Mục tiêu ' + target));
+      h('span.tick.goal', { style: { left: pos(Math.min(990, target)) } }, 'Mục tiêu ' + target));
     if (hasPred) setTimeout(() => { track.querySelector('.fill').style.width = pos(T); }, 150);
     const hist = Object.entries(p.predHist || {}).sort().map(x => x[1]);
     const scoreEl = h('div.score-big', hasPred ? '0' : '—');
@@ -75,7 +75,7 @@ App.register('home', {
 
     const gaps = Score.gaps(p).sort((a, b) => a.part - b.part);
     const partsCard = h('div.card',
-      h('div.card-h', h('h3', 'Độ chính xác theo Part'), h('span.r.small.muted', 'Vạch đen: mức cần cho ' + target)),
+      h('div.card-h', h('h3', 'Độ chính xác theo Part'), h('span.r.small.muted', 'Vạch đứng: mức cần cho ' + target)),
       h('div', gaps.map(g => h('button.li', { onclick: () => App.go('practice', g.part) },
         h('span.pill.' + (g.part <= 4 ? 'L' : 'R'), 'P' + g.part),
         h('div.grow', h('div.row.between', h('span.small', { style: { fontWeight: 650 } }, Bank.PART_NAME[g.part]), h('span.acc.small.' + UI.accCls(g.acc), g.n ? Math.round(g.acc * 100) + '%' : '—')),
@@ -97,8 +97,8 @@ App.register('home', {
     const pToday = (pv.days && pv.days[U.dayKey()]) || 0;
     const inbox = Store.inbox(p.id).filter(n => !n.read);
     const partnerCard = h('div.card',
-      h('div.card-h', Art.avatar(oid, 'md', { ring: true, dot: pToday > 0 }), h('div', h('h3', U.short(pv.name)), h('div.small.muted', pv.src === 'empty' ? 'Chưa có tiến độ' : pv.src === 'snap' ? 'Cập nhật ' + U.ago(pv.at) : 'Cùng máy này')), h('button.r.icon-btn.sm', { onclick: () => App.go('couple'), title: 'Mở Đôi ta' }, ic('chevron'))),
-      pv.src === 'empty' ? h('p.small.muted', 'Khi ' + U.short(pv.name) + ' học trên máy khác, nhờ ' + U.short(pv.name) + ' gửi mã tiến độ trong mục Đôi ta để hai người so tiến độ.')
+      h('div.card-h', Art.avatar(oid, 'md', { ring: true, dot: pToday > 0 }), h('div', h('h3', U.short(pv.name)), h('div.small.muted', pv.src === 'empty' ? 'Chưa có tiến độ' : pv.src === 'snap' ? 'Cập nhật ' + U.ago(pv.at) : 'Cùng máy này')), h('button.r.icon-btn.sm', { onclick: () => App.go('couple'), title: 'Mở Cùng nhau', 'aria-label': 'Mở Cùng nhau' }, ic('chevron'))),
+      pv.src === 'empty' ? h('p.small.muted', 'Khi ' + U.short(pv.name) + ' học trên máy khác, nhờ ' + U.short(pv.name) + ' gửi link tiến độ trong mục Cùng nhau để hai người so tiến độ.')
         : h('div.grid.g3', { style: { gap: '8px' } },
           h('div.stat', h('div.v', { style: { fontSize: '20px' } }, pToday), h('div.k', 'XP hôm nay')),
           h('div.stat', h('div.v', { style: { fontSize: '20px' } }, (pv.streak && pv.streak.n) || 0), h('div.k', 'Ngày liên tiếp')),
@@ -111,6 +111,8 @@ App.register('home', {
       h('div', h('div.eyebrow', new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' })), h('h1', U.greet() + ', ' + U.short(p.name))),
       days != null && days >= 0 ? h('span.pill.lg.dark', ic('calendar'), days === 0 ? 'Hôm nay thi' : 'Còn ' + days + ' ngày tới ngày thi') : null);
     root.appendChild(head);
+    const running = ExamDB.loadRun();
+    if (running && running.status === 'running') root.appendChild(h('div.callout.warn.mb.resume-exam', ic('clock'), h('div.grow', h('b', 'Bạn đang làm dở: ' + running.title), h('div.small', 'Đã trả lời ' + Object.keys(running.answers || {}).length + ' câu · bắt đầu ' + U.ago(running.startedAt))), h('button.btn.sm', { onclick: () => App.go('exam', 'resume') }, 'Làm tiếp')));
     root.appendChild(h('div.layout',
       h('div.col.g16.stagger', hero, planCard, partsCard),
       h('div.aside.stagger', questCard, streakCard, partnerCard)));
