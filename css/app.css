@@ -1139,3 +1139,15 @@ button.tb-chip.flame.off{color:var(--faint)}
   .chip-btn{min-height:40px}
   input[type=range]{height:34px}
 }
+button.side-brand{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:14px;transition:background .15s}
+button.side-brand > .side-hide{display:block}
+button.side-brand:hover{background:rgba(255,255,255,.07)}
+button.side-brand:focus-visible{outline:3px solid var(--brand-m);outline-offset:-3px}
+body.nav-mini button.side-brand > .side-hide{display:none}
+.tb-title .tb-home{display:none;flex:none;width:40px;height:40px;margin:0 -5px;padding:0;border:0;background:none;border-radius:12px;place-items:center;cursor:pointer}
+.tb-title .tb-home:focus-visible{outline:3px solid var(--brand-m);outline-offset:1px}
+@media (max-width:1023px){.tb-title .tb-home{display:grid}}
+.seg button{white-space:nowrap}
+.seg:not(.block){max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg:not(.block) button{flex:none}
+.seg:not(.block)::-webkit-scrollbar{display:none}

@@ -72,7 +72,7 @@ const UI = (() => {
     const pv = Store.view(pid);
     const pToday = pv.days && pv.days[U.dayKey()] || 0;
     const inner = h('div.side-in',
-      h('div.side-brand', Art.brandMark(36), h('div.side-hide', h('b', 'Pawlish'), h('small', 'TOEIC Listening & Reading'))),
+      h('button.side-brand', { type: 'button', onclick: () => App.go('home'), title: 'Về trang Hôm nay', 'aria-label': 'Pawlish, về trang Hôm nay' }, Art.brandMark(36), h('span.side-hide', h('b', 'Pawlish'), h('small', 'TOEIC Listening & Reading'))),
       h('button.side-who', { onclick: switcher, title: 'Đổi người học' }, Art.avatar(p.id, 'md'), h('div.grow.side-hide', h('div.nm', p.name), h('div.sub', 'Mục tiêu ' + p.target + '+')), h('span.side-hide', ic('swap'))));
     NAV.forEach(([label, items]) => {
       if (label) inner.appendChild(h('div.side-group-l', label));
@@ -110,7 +110,7 @@ const UI = (() => {
     const sv = Store.streakView(p);
     const g = Store.todayXP(p) / p.goal;
     bar.append(
-      h('div.tb-title', Art.brandMark(30), h('h1', title || 'Pawlish'), crumb ? h('span.crumb', crumb) : null),
+      h('div.tb-title', h('button.tb-home', { type: 'button', onclick: () => App.go('home'), title: 'Về trang Hôm nay', 'aria-label': 'Về trang Hôm nay' }, Art.brandMark(30)), h('h1', title || 'Pawlish'), crumb ? h('span.crumb', crumb) : null),
       h('div.tb-right',
         h('button.tb-search', { onclick: () => Palette.open(), title: 'Tìm nhanh (Ctrl K hoặc /)' }, ic('search'), h('span', 'Tìm nhanh'), h('kbd', 'Ctrl K')),
         h('button.icon-btn.sm.tb-theme', { onclick: toggleTheme, title: 'Chế độ sáng, tối', 'aria-label': 'Đổi chế độ sáng tối' }, ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')),
