@@ -85,7 +85,7 @@ App.register('home', {
     const quests = Store.quests(p);
     const questCard = h('div.card',
       h('div.card-h', h('h3', 'Nhiệm vụ hôm nay'), h('span.r.pill.gold', '+10 XP mỗi nhiệm vụ')),
-      quests.map(q => h('div.quest' + (q.done ? '.done' : ''), h('span.q-ic', ic(q.done ? 'check' : q.id === 'goal' ? 'target' : 'bolt')), h('div.grow', h('div.row.between', h('span.t', q.t), h('span.n', q.v + '/' + q.target)), UI.bar(q.v / q.target, q.done ? 'ok' : 'gold')))));
+      UI.questRows(quests));
 
     const sv = Store.streakView(p);
     const streakCard = h('div.card',
@@ -97,8 +97,8 @@ App.register('home', {
     const pToday = (pv.days && pv.days[U.dayKey()]) || 0;
     const inbox = Store.inbox(p.id).filter(n => !n.read);
     const partnerCard = h('div.card',
-      h('div.card-h', Art.avatar(oid, 'md', { ring: true, dot: pToday > 0 }), h('div', h('h3', U.short(pv.name)), h('div.small.muted', pv.src === 'empty' ? 'Chưa có tiến độ' : pv.src === 'snap' ? 'Cập nhật ' + U.ago(pv.at) : 'Cùng máy này')), h('button.r.icon-btn.sm', { onclick: () => App.go('couple'), title: 'Mở Cùng nhau', 'aria-label': 'Mở Cùng nhau' }, ic('chevron'))),
-      pv.src === 'empty' ? h('p.small.muted', 'Khi ' + U.short(pv.name) + ' học trên máy khác, nhờ ' + U.short(pv.name) + ' gửi link tiến độ trong mục Cùng nhau để hai người so tiến độ.')
+      h('div.card-h', Art.avatar(oid, 'md', { ring: true, dot: pToday > 0 }), h('div', h('h3', U.short(pv.name)), h('div.small.muted', pv.src === 'empty' ? 'Chưa có tiến độ' : pv.src === 'snap' ? 'Cập nhật ' + U.ago(pv.at) : Sync.state.user ? 'Tự đồng bộ' : 'Cùng máy này')), h('button.r.icon-btn.sm', { onclick: () => App.go('couple'), title: 'Mở Cùng nhau', 'aria-label': 'Mở Cùng nhau' }, ic('chevron'))),
+      pv.src === 'empty' ? h('p.small.muted', Sync.state.user ? 'Khi ' + U.short(pv.name) + ' học trên máy đã đăng nhập đồng bộ, tiến độ sẽ tự hiện ở đây.' : 'Khi ' + U.short(pv.name) + ' học trên máy khác, nhờ ' + U.short(pv.name) + ' gửi link tiến độ trong mục Cùng nhau để hai người so tiến độ.')
         : h('div.grid.g3', { style: { gap: '8px' } },
           h('div.stat', h('div.v', { style: { fontSize: '20px' } }, pToday), h('div.k', 'XP hôm nay')),
           h('div.stat', h('div.v', { style: { fontSize: '20px' } }, (pv.streak && pv.streak.n) || 0), h('div.k', 'Ngày liên tiếp')),

@@ -59,7 +59,8 @@ const App = (() => {
     if (!Store.db.setup || !Store.P()) {
       ['side', 'topbar', 'tabbar'].forEach(id => U.clear(document.getElementById(id)));
       document.body.classList.add('focus-mode');
-      views.welcome.render(root);
+      const c = views.welcome.render(root);
+      if (typeof c === 'function') cleanup = c;
       return;
     }
     const v = views[r.name] || views.home;
@@ -87,6 +88,24 @@ const App = (() => {
     if (m) m.content = dark ? '#0A0F20' : '#0D1433';
     return dark;
   }
+  const LIVE = ['home', 'path', 'vocab', 'topic', 'listen', 'read', 'train', 'tests', 'couple', 'stats', 'mistakes', 'grammar', 'settings'];
+  function syncRefresh() {
+    applyTheme();
+    if (!current || !Store.db.setup || !Store.P() || !LIVE.includes(current.name) || FX.busy()) return;
+    if (['exam-mode', 'focus-mode', 'welcome-mode'].some(c => document.body.classList.contains(c))) return;
+    if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
+    const y = window.scrollY;
+    render();
+    const box = document.querySelector('#view > .view-root');
+    if (box) box.classList.add('still');
+    window.scrollTo(0, y);
+  }
+  const look = () => Sync.stable(JSON.parse(JSON.stringify(Store.portable(), (k, v) => k === 'mins' || k === 'updated' ? undefined : v)));
+  function received(data) {
+    const before = look();
+    Store.adopt(data);
+    if (look() !== before) syncRefresh();
+  }
   function boot() {
     applyTheme();
     try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if ((Store.settings().theme || 'auto') === 'auto') applyTheme(); }); } catch (e) {}
@@ -106,6 +125,12 @@ const App = (() => {
     setInterval(() => {
       if (document.visibilityState === 'visible' && Date.now() - lastAct < 90000 && Store.P() && Store.db.setup && current && current.name !== 'settings') Store.addMinutes(.5);
     }, 30000);
+    Store.onChange(() => Sync.changed());
+    Sync.start({
+      name: 'toeic',
+      adapter: FirebaseSync.create(SYNC_CONFIG, 'pawlish'),
+      hooks: { read: Store.portable, merge: (local, remote) => Merge.db(local, remote, Store.defaults()), write: received }
+    });
     render();
     if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
   }

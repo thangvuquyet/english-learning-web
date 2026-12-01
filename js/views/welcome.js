@@ -19,6 +19,24 @@ App.register('welcome', {
     const page = h('div.welcome', art, h('div.wel-form', form));
     root.appendChild(page);
     document.body.classList.add('welcome-mode');
+    const syncBox = h('div.wel-sync');
+    function takeOver() {
+      st.adopted = true; st.step = 2;
+      st.names = { meo: Store.get('meo').name, cho: Store.get('cho').name };
+    }
+    function drawSync() {
+      U.clear(syncBox);
+      const s = Sync.state;
+      if (s.user) syncBox.append(h('div.small.muted', 'Đã đăng nhập ' + s.user.email + (s.status === 'synced' ? '. Tài khoản này chưa có tiến độ. Nếu đã học trên máy khác, hãy đăng nhập trên máy đó trước, hoặc thiết lập tiếp ở đây.' : s.status === 'error' ? '.' : '. Đang lấy tiến độ…')));
+      else syncBox.append(h('button.btn.ghost.block', { onclick: () => Sync.signIn() }, ic('users'), 'Đã học trên máy khác? Đăng nhập Google'));
+      if (s.error) syncBox.append(h('div.who-err.mt8', { role: 'alert' }, s.error));
+    }
+    if (Store.db.setup) takeOver();
+    const offSync = Sync.enabled ? Sync.on(() => {
+      if (Store.db.setup && !st.adopted) { takeOver(); draw(); form.scrollIntoView({ block: 'nearest' }); }
+      else if (st.step === 0) drawSync();
+    }) : null;
+    if (Sync.enabled) drawSync();
     function dots() { return h('div.steps-dots', [0, 1, 2].map(i => h('i' + (i === st.step ? '.on' : '')))); }
     function draw() {
       U.clear(form);
@@ -36,7 +54,8 @@ App.register('welcome', {
             inp.addEventListener('blur', () => { art.dataset.mood = 'happy'; });
             return card;
           })),
-          h('button.btn.lg.block.mt2', { onclick: toGoals }, 'Tiếp tục', ic('chevron')));
+          h('button.btn.lg.block.mt2', { onclick: toGoals }, 'Tiếp tục', ic('chevron')),
+          Sync.enabled ? h('div.mt', syncBox) : '');
       } else if (st.step === 1) {
         const dateErr = h('div.who-err', { role: 'alert' });
         const dateInp = h('input.input', { type: 'date', value: st.examDate, min: U.dayKey(), 'aria-label': 'Ngày thi dự kiến', onchange: e => { st.examDate = e.target.value; dateErr.textContent = pastDate() ? 'Ngày thi phải từ hôm nay trở đi.' : ''; } });
@@ -51,12 +70,12 @@ App.register('welcome', {
           h('div.row.mt2', h('button.btn.secondary.lg', { 'aria-label': 'Quay lại bước 1', onclick: () => { st.step = 0; draw(); } }, ic('back')), h('button.btn.lg.grow', { onclick: () => { if (pastDate()) { dateErr.textContent = 'Ngày thi phải từ hôm nay trở đi.'; dateInp.focus(); return; } st.step = 2; draw(); } }, 'Tiếp tục', ic('chevron'))));
       } else {
         form.append(dots(), h('div.eyebrow.brand', 'Bước 3/3'), h('h2', 'Ai đang dùng máy này?'),
-          h('p.muted.mt8', 'Máy này sẽ mở sẵn hồ sơ đó. Người còn lại vẫn học được trên máy này bằng nút đổi người học, hoặc học trên máy riêng rồi gửi link tiến độ cho nhau.'),
+          h('p.muted.mt8', 'Máy này sẽ mở sẵn hồ sơ đó. Người còn lại vẫn học được trên máy này bằng nút đổi người học, ' + (Sync.enabled ? 'hoặc học trên máy riêng đã đăng nhập đồng bộ.' : 'hoặc học trên máy riêng rồi gửi link tiến độ cho nhau.')),
           h('div.who-pick', ['meo', 'cho'].map(id => {
             const m = Store.member(id);
             return h('button.who-card' + (st.me === id ? '.on' : ''), { style: { '--c': m.color }, onclick: () => { st.me = id; draw(); } }, Art.mascot(m.animal, st.me === id ? 'wow' : 'happy'), h('b', st.names[id]));
           })),
-          h('div.row.mt2', h('button.btn.secondary.lg', { 'aria-label': 'Quay lại bước 2', onclick: () => { st.step = 1; draw(); } }, ic('back')), h('button.btn.lg.grow', { disabled: !st.me, onclick: finish }, st.me ? 'Bắt đầu học' : 'Chọn một người để bắt đầu', ic('rocket'))));
+          h('div.row.mt2', st.adopted ? null : h('button.btn.secondary.lg', { 'aria-label': 'Quay lại bước 2', onclick: () => { st.step = 1; draw(); } }, ic('back')), h('button.btn.lg.grow', { disabled: !st.me, onclick: finish }, st.me ? 'Bắt đầu học' : 'Chọn một người để bắt đầu', ic('rocket'))));
       }
     }
     function pastDate() { return !!st.examDate && st.examDate < U.dayKey(); }
@@ -72,9 +91,12 @@ App.register('welcome', {
       st.step = 1; draw();
     }
     function finish() {
-      Store.finishSetup({ names: { meo: st.names.meo.trim(), cho: st.names.cho.trim() }, target: st.target, examDate: st.examDate, me: st.me });
-      Store.IDS.forEach(id => Store.get(id).goal = st.goal);
-      Store.save(true);
+      if (st.adopted) Store.chooseMe(st.me);
+      else {
+        Store.finishSetup({ names: { meo: st.names.meo.trim(), cho: st.names.cho.trim() }, target: st.target, examDate: st.examDate, me: st.me });
+        Store.IDS.forEach(id => Store.get(id).goal = st.goal);
+        Store.save(true);
+      }
       FX.sfx.done(); FX.confetti({ n: 150 });
       UI.focus(false);
       document.body.classList.remove('welcome-mode');
@@ -82,5 +104,6 @@ App.register('welcome', {
       App.render();
     }
     draw();
+    return offSync;
   }
 });

@@ -28,7 +28,7 @@ const Store = (() => {
       streak: { n: 0, last: null, best: 0, freeze: 2 },
       cards: {}, topics: {}, grammar: {}, units: {}, strat: {},
       parts: { 1: { n: 0, ok: 0, h: [] }, 2: { n: 0, ok: 0, h: [] }, 3: { n: 0, ok: 0, h: [] }, 4: { n: 0, ok: 0, h: [] }, 5: { n: 0, ok: 0, h: [] }, 6: { n: 0, ok: 0, h: [] }, 7: { n: 0, ok: 0, h: [] } },
-      tags: {}, seen: {}, miss: {}, tests: [], level0: null,
+      tags: {}, seen: {}, miss: {}, fixed: {}, tests: [], level0: null,
       speak: { n: 0, sum: 0, best: 0, sounds: {}, words: {} },
       stats: { ans: 0, ok: 0, lessons: 0, reviews: 0, speak: 0, perfect: 0, dict: 0, sets: 0 },
       badges: {}, daily: {}, plan: {}
@@ -42,17 +42,39 @@ const Store = (() => {
     db.snaps = Object.assign({ meo: null, cho: null }, db.snaps || {});
     for (const id of IDS) { const pp = db.profiles[id]; if (pp && (!pp.name || pp.name === 'Mèo' || pp.name === 'Chó')) pp.name = MEMBERS[id].name; }
     db.notes = db.notes || [];
-    for (const id of IDS) {
-      const p = db.profiles[id] || blank(id);
-      const b = blank(id);
-      for (const k of Object.keys(b)) if (p[k] === undefined) p[k] = b[k];
-      p.stats = Object.assign({}, b.stats, p.stats);
-      p.streak = Object.assign({}, b.streak, p.streak);
-      p.speak = Object.assign({}, b.speak, p.speak);
-      for (const k of Object.keys(b.parts)) p.parts[k] = Object.assign({ n: 0, ok: 0, h: [] }, p.parts[k] || {});
-      db.profiles[id] = p;
-    }
+    for (const id of IDS) db.profiles[id] = fill(db.profiles[id] || blank(id), id);
     if (!IDS.includes(db.active)) db.active = db.me || null;
+  }
+  function fill(p, id) {
+    const b = blank(id);
+    for (const k of Object.keys(b)) if (p[k] === undefined) p[k] = b[k];
+    p.stats = Object.assign({}, b.stats, p.stats);
+    p.streak = Object.assign({}, b.streak, p.streak);
+    p.speak = Object.assign({}, b.speak, p.speak);
+    for (const k of Object.keys(b.parts)) p.parts[k] = Object.assign({ n: 0, ok: 0, h: [] }, p.parts[k] || {});
+    return p;
+  }
+  const defaults = () => Object.fromEntries(IDS.map(id => [id, { name: MEMBERS[id].name, target: 850, examDate: '', goal: 60 }]));
+  function portable() { return JSON.parse(JSON.stringify({ v: 1, setup: db.setup, profiles: db.profiles, notes: db.notes, snaps: db.snaps })); }
+  function adopt(data) {
+    const next = JSON.parse(JSON.stringify(data || {}));
+    for (const id of IDS) {
+      const incoming = next.profiles && next.profiles[id];
+      if (!incoming) continue;
+      const current = db.profiles[id];
+      Object.keys(current).forEach(k => { if (!(k in incoming)) delete current[k]; });
+      Object.assign(current, incoming);
+      fill(current, id);
+    }
+    db.setup = db.setup || !!next.setup;
+    if (next.notes) db.notes = next.notes;
+    db.snaps = Object.assign({ meo: null, cho: null }, next.snaps || db.snaps);
+    save(true);
+  }
+  function chooseMe(id) {
+    if (!db.profiles[id]) return;
+    db.me = id; db.active = id; db.setup = true;
+    save(true);
   }
   function save(now) {
     clearTimeout(saveTimer);
@@ -210,7 +232,11 @@ const Store = (() => {
     if (qid) {
       p.seen[qid] = (p.seen[qid] || 0) + 1;
       if (!ok) p.miss[qid] = { n: ((p.miss[qid] && p.miss[qid].n) || 0) + 1, at: Date.now() };
-      else if (p.miss[qid]) { p.miss[qid].n -= 1; if (p.miss[qid].n <= 0) delete p.miss[qid]; }
+      else if (p.miss[qid]) {
+        p.miss[qid].n -= 1;
+        p.miss[qid].t = Date.now();
+        if (p.miss[qid].n <= 0) { delete p.miss[qid]; p.fixed[qid] = Date.now(); }
+      }
     }
     p.stats.ans++;
     const d = dayRec(p);
@@ -364,6 +390,9 @@ const Store = (() => {
     const p = db.profiles[id]; if (!p) return;
     const b = blank(id);
     b.name = p.name; b.target = p.target; b.examDate = p.examDate; b.goal = p.goal;
+    b.created = p.created; b.edited = p.edited || 0;
+    const synced = typeof Sync !== 'undefined' && !!Sync.state.user;
+    if (synced) b.resetAt = b.updated = Date.now();
     db.profiles[id] = b; save(true);
   }
   function resetAll() { localStorage.removeItem(KEY); db = fresh(); save(true); }
@@ -371,7 +400,7 @@ const Store = (() => {
   load();
   return {
     MEMBERS, IDS, BADGES, QUESTS,
-    get db() { return db; }, P, get, otherId, member, settings, setActive, finishSetup, save, onChange, touch,
+    get db() { return db; }, P, get, otherId, member, settings, setActive, finishSetup, chooseMe, defaults, portable, adopt, save, onChange, touch,
     levelOf, xpForLevel, todayXP, weekXP, streakView, addXP, bump, addMinutes, takePending, quests, dayRec,
     record, recordTest, markSeen, addTest, noteSpeak, soundTotals, checkBadges,
     hasData, snap, view, shareCode, importCode, addNote, inbox, exportJSON, importJSON, resetProfile, resetAll

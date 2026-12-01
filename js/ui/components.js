@@ -100,8 +100,54 @@ const UI = (() => {
     App.applyTheme();
     topbar(App.TITLES[App.current ? App.current.name : 'home'] || 'Pawlish');
   }
-  function chip(cls, label, to, ...kids) {
-    return h('button.tb-chip.' + cls, { type: 'button', title: label, 'aria-label': label, onclick: () => App.go(to) }, ...kids);
+  function chip(cls, label, open, ...kids) {
+    return h('button.tb-chip.' + cls, { type: 'button', title: label, 'aria-label': label, 'aria-haspopup': 'dialog', onclick: open }, ...kids);
+  }
+  const num = n => n.toLocaleString('vi-VN');
+  const tiles = list => h('div.tp-tiles', list.map(([v, k]) => h('div.stat-tile', h('div.stat', h('div.v', v), h('div.k', k)))));
+  const leave = (close, to) => () => { close(); App.go(to); };
+  function streakPanel() {
+    const p = Store.P(); if (!p) return;
+    const sv = Store.streakView(p);
+    FX.modal(close => {
+      const flame = FX.flame(sv.n);
+      flame.querySelector('.fl-n').textContent = sv.n;
+      const note = sv.today ? 'Hôm nay đã giữ chuỗi. Hẹn gặp lại ngày mai.'
+        : sv.frozen ? 'Bạn đã lỡ ' + sv.need + ' ngày. Học hôm nay thì thẻ đóng băng sẽ giữ chuỗi.'
+        : sv.n ? 'Học một bài hôm nay để giữ chuỗi.' : 'Học một bài hôm nay để bắt đầu chuỗi mới.';
+      return h('div.tb-panel.streak' + (sv.today ? '' : '.cold'),
+        h('h2', 'Chuỗi ngày học'),
+        h('div.tp-hero', flame, h('b', sv.n ? sv.n + ' ngày liên tiếp' : 'Chưa có chuỗi'), h('p.muted', note)),
+        weekRow(p),
+        tiles([[p.streak.best + ' ngày', 'Chuỗi dài nhất'], [p.streak.freeze + ' thẻ', 'Thẻ đóng băng']]),
+        h('p.small.muted.mt', 'Thẻ đóng băng giữ chuỗi khi bạn lỡ một ngày. Cứ 7 ngày liên tiếp được tặng 1 thẻ, tối đa 3.'),
+        sv.today ? null : h('button.btn.block.mt', { onclick: leave(close, 'home') }, 'Học ngay'));
+    });
+  }
+  function xpPanel() {
+    const p = Store.P(); if (!p) return;
+    const lv = Store.levelOf(p.xp), from = Store.xpForLevel(lv), to = Store.xpForLevel(lv + 1);
+    FX.modal(close => h('div.tb-panel.xp',
+      h('h2', 'Điểm kinh nghiệm (XP)'),
+      h('div.tp-level', h('div.lv-seal', h('b', lv), h('small', 'CẤP')),
+        h('div.grow', h('b', 'Còn ' + num(to - p.xp) + ' XP nữa lên cấp ' + (lv + 1)), bar((p.xp - from) / (to - from), 'gold'), h('div.small.muted', num(p.xp) + ' / ' + num(to) + ' XP'))),
+      tiles([[num(Store.todayXP(p)), 'XP hôm nay'], [num(Store.weekXP(p)), 'XP tuần này'], [num(p.xp), 'Tổng XP']]),
+      h('p.small.muted.mt', 'Học từ mới, ôn thẻ, làm câu hỏi, thi thử và hoàn thành nhiệm vụ ngày đều được XP.'),
+      h('button.btn.secondary.block.mt', { onclick: leave(close, 'stats') }, ic('chart'), 'Xem thống kê đầy đủ')));
+  }
+  function questRows(quests) {
+    return quests.map(q => h('div.quest' + (q.done ? '.done' : ''), h('span.q-ic', ic(q.done ? 'check' : q.id === 'goal' ? 'target' : 'bolt')), h('div.grow', h('div.row.between', h('span.t', q.t), h('span.n', q.v + '/' + q.target)), bar(q.v / q.target, q.done ? 'ok' : 'gold'))));
+  }
+  function goalPanel() {
+    const p = Store.P(); if (!p) return;
+    const t = Store.todayXP(p), g = t / p.goal;
+    const side = Store.quests(p).filter(q => q.id !== 'goal');
+    FX.modal(close => h('div.tb-panel.goal',
+      h('h2', 'Mục tiêu hôm nay'),
+      h('div.tp-hero', ring(g, { size: 112, stroke: 11, font: 24, color: g >= 1 ? 'var(--ok)' : 'var(--brand)', track: 'var(--surface-3)', label: Math.min(100, Math.round(g * 100)) + '%' }), h('b', num(t) + ' / ' + num(p.goal) + ' XP'), h('p.muted', g >= 1 ? 'Bạn đã đạt mục tiêu hôm nay.' : 'Còn ' + num(p.goal - t) + ' XP nữa là đạt.')),
+      h('h3', 'Nhiệm vụ thêm, mỗi nhiệm vụ +' + (side[0] ? side[0].xp : 10) + ' XP'),
+      questRows(side),
+      h('div.row.wrap.mt', h('button.btn.grow', { onclick: leave(close, 'home') }, 'Xem kế hoạch học'), h('button.btn.ghost', { onclick: leave(close, 'settings') }, 'Đổi mục tiêu'))));
   }
   function topbar(title, crumb) {
     const bar = document.getElementById('topbar');
@@ -114,9 +160,9 @@ const UI = (() => {
       h('div.tb-right',
         h('button.tb-search', { onclick: () => Palette.open(), title: 'Tìm nhanh (Ctrl K hoặc /)' }, ic('search'), h('span', 'Tìm nhanh'), h('kbd', 'Ctrl K')),
         h('button.icon-btn.sm.tb-theme', { onclick: toggleTheme, title: 'Chế độ sáng, tối', 'aria-label': 'Đổi chế độ sáng tối' }, ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')),
-        chip('flame' + (sv.today ? '' : '.off'), (sv.today ? 'Chuỗi ngày học: ' : 'Học hôm nay để giữ chuỗi: ') + sv.n + ' ngày', 'stats', ic('flame'), sv.n),
-        chip('xp', 'Tổng ' + p.xp.toLocaleString('vi-VN') + ' XP. Xem thống kê', 'stats', ic('star'), p.xp.toLocaleString('vi-VN')),
-        chip('goal', `Mục tiêu hôm nay: ${Store.todayXP(p)}/${p.goal} XP. Xem kế hoạch`, 'home', ring(g, { size: 28, stroke: 4, color: g >= 1 ? 'var(--ok)' : 'var(--brand)', label: '' }), h('span', Math.min(100, Math.round(g * 100)) + '%')),
+        chip('flame' + (sv.today ? '' : '.off'), (sv.today ? 'Chuỗi ngày học: ' : 'Học hôm nay để giữ chuỗi: ') + sv.n + ' ngày', streakPanel, ic('flame'), sv.n),
+        chip('xp', 'Tổng ' + num(p.xp) + ' XP. Xem cấp độ', xpPanel, ic('star'), num(p.xp)),
+        chip('goal', `Mục tiêu hôm nay: ${Store.todayXP(p)}/${p.goal} XP. Xem nhiệm vụ`, goalPanel, ring(g, { size: 28, stroke: 4, color: g >= 1 ? 'var(--ok)' : 'var(--brand)', label: '' }), h('span', Math.min(100, Math.round(g * 100)) + '%')),
         h('button.tb-me', { onclick: meMenu, title: 'Tài khoản' }, Art.avatar(p.id, 'sm', { ring: true }))));
   }
   function tabbar(route) {
@@ -256,5 +302,5 @@ const UI = (() => {
     el.innerHTML = `<svg width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${o.color || 'var(--lime)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     return el;
   }
-  return { toggleTheme, audioBtn, accentBtns, accentCast, ring, bar, accCls, side, topbar, tabbar, switcher, meMenu, pageHead, secHead, empty, back, markEx, mem, memLevel, wordDetail, openWord, award, celebrate, weekRow, focus, sparkline, ic };
+  return { toggleTheme, audioBtn, accentBtns, accentCast, ring, bar, accCls, side, topbar, tabbar, switcher, meMenu, pageHead, secHead, empty, back, markEx, mem, memLevel, wordDetail, openWord, award, celebrate, weekRow, questRows, focus, sparkline, ic };
 })();

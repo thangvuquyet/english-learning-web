@@ -12,12 +12,29 @@ App.register('settings', {
       return h('div.set-row', h('div.grow', h('div.t', t), d ? h('div.d', d) : null), ctl);
     };
     root.appendChild(UI.pageHead('Cài đặt', 'Áp dụng cho ' + U.short(p.name) + ' trên máy này.'));
+    let offSync = null;
+    if (Sync.enabled) {
+      const box = h('div.card.mb.sync-card');
+      const draw = () => {
+        const st = Sync.state;
+        const label = { loading: 'Đang kết nối', signedOut: 'Chưa đăng nhập', syncing: 'Đang đồng bộ', synced: 'Đã đồng bộ', error: 'Lỗi đồng bộ' }[st.status] || '';
+        U.clear(box);
+        box.append(...[
+          h('div.card-h', h('span.tile-ic.sm', ic('repeat')), h('div.grow', h('h3', 'Đồng bộ nhiều máy'), h('div.small.muted', st.user ? st.user.email + (st.at ? ' · cập nhật ' + U.ago(st.at) : '') : 'Đăng nhập cùng một tài khoản Google trên mỗi máy để tiến độ tự cập nhật.')), h('span.pill' + (st.status === 'synced' ? '.ok' : st.status === 'error' ? '.bad' : ''), { role: 'status' }, label)),
+          st.error ? h('div.callout.warn', ic('alert'), h('div', st.error)) : null,
+          h('div.row.wrap.mt', st.user ? [h('button.btn.secondary', { onclick: () => Sync.push() }, ic('repeat'), 'Đồng bộ ngay'), h('button.btn.ghost', { onclick: () => Sync.signOut() }, 'Đăng xuất')] : h('button.btn', { onclick: () => Sync.signIn() }, ic('users'), 'Đăng nhập Google'))
+        ].filter(Boolean));
+      };
+      draw();
+      offSync = Sync.on(draw);
+      root.appendChild(box);
+    }
 
-    const nameInp = h('input.input', { value: p.name, maxlength: 28, style: { maxWidth: '260px' }, onchange: e => { if (e.target.value.trim()) { p.name = e.target.value.trim(); Store.save(true); FX.toast('Đã đổi tên'); } } });
-    const tgt = h('div.seg', [800, 850, 900, 950].map(v => h('button' + (p.target === v ? '.on' : ''), { onclick: e => { p.target = v; Store.save(true); [...tgt.children].forEach(x => x.classList.toggle('on', x === e.currentTarget)); } }, v)));
-    const goal = h('div.seg', [[30, '15p'], [60, '30p'], [90, '45p'], [120, '60p']].map(([v, t]) => h('button' + (p.goal === v ? '.on' : ''), { onclick: e => { p.goal = v; Store.save(true); [...goal.children].forEach(x => x.classList.toggle('on', x === e.currentTarget)); } }, t)));
+    const nameInp = h('input.input', { value: p.name, maxlength: 28, style: { maxWidth: '260px' }, onchange: e => { if (e.target.value.trim()) { p.name = e.target.value.trim(); p.edited = Date.now(); Store.save(true); FX.toast('Đã đổi tên'); } } });
+    const tgt = h('div.seg', [800, 850, 900, 950].map(v => h('button' + (p.target === v ? '.on' : ''), { onclick: e => { p.target = v; p.edited = Date.now(); Store.save(true); [...tgt.children].forEach(x => x.classList.toggle('on', x === e.currentTarget)); } }, v)));
+    const goal = h('div.seg', [[30, '15p'], [60, '30p'], [90, '45p'], [120, '60p']].map(([v, t]) => h('button' + (p.goal === v ? '.on' : ''), { onclick: e => { p.goal = v; p.edited = Date.now(); Store.save(true); [...goal.children].forEach(x => x.classList.toggle('on', x === e.currentTarget)); } }, t)));
     const dateErr = h('div.who-err', { role: 'alert' }, p.examDate && p.examDate < U.dayKey() ? 'Ngày thi đã qua, hãy chọn ngày mới.' : null);
-    const date = h('input.input', { type: 'date', value: p.examDate || '', min: U.dayKey(), style: { maxWidth: '200px' }, onchange: e => { const v = e.target.value; if (v && v < U.dayKey()) { dateErr.textContent = 'Ngày thi phải từ hôm nay trở đi.'; e.target.value = p.examDate || ''; return; } dateErr.textContent = ''; p.examDate = v; Store.save(true); } });
+    const date = h('input.input', { type: 'date', value: p.examDate || '', min: U.dayKey(), style: { maxWidth: '200px' }, onchange: e => { const v = e.target.value; if (v && v < U.dayKey()) { dateErr.textContent = 'Ngày thi phải từ hôm nay trở đi.'; e.target.value = p.examDate || ''; return; } dateErr.textContent = ''; p.examDate = v; p.edited = Date.now(); Store.save(true); } });
     root.appendChild(h('div.card', h('div.card-h', Art.avatar(p.id, 'md', { ring: true }), h('h3', 'Hồ sơ học')),
       row('Tên hiển thị', null, nameInp),
       row('Điểm mục tiêu', 'Cần đúng khoảng ' + Math.round(Score.needAcc(p.target) * 100) + '% số câu', tgt),
@@ -61,8 +78,9 @@ App.register('settings', {
     root.appendChild(h('div.card.mt', h('div.card-h', h('span.tile-ic.sm', ic('save')), h('h3', 'Dữ liệu')),
       row('Sao lưu', 'Tải file chứa tiến độ của cả hai người. Dùng để chuyển sang máy khác.', h('button.btn.secondary', { onclick: () => { const blob = new Blob([Store.exportJSON()], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: 'pawlish-toeic-' + U.dayKey() + '.json' }); document.body.appendChild(a); a.click(); a.remove(); } }, ic('download'), 'Tải file')),
       row('Khôi phục', 'Nạp lại file sao lưu', h('div', fileInp, h('button.btn.secondary', { onclick: () => fileInp.click() }, ic('upload'), 'Chọn file'))),
-      row('Gửi tiến độ cho người kia', 'Khi hai người học trên hai máy', h('button.btn.secondary', { onclick: () => App.go('couple') }, ic('link'), 'Mở Cùng nhau')),
-      row('Học lại từ đầu (' + U.short(p.name) + ')', 'Xóa tiến độ của riêng ' + U.short(p.name) + ', giữ tên và mục tiêu', h('button.btn.secondary', { style: { color: 'var(--bad-d)' }, onclick: async () => { if (await FX.confirm('Xóa tiến độ của ' + U.short(p.name) + '?', 'Không thể hoàn tác. Nên tải file sao lưu trước.', 'Xóa tiến độ', 'Thôi')) { Store.resetProfile(p.id); ExamDB.clearRun(); FX.toast('Đã đặt lại'); App.refresh(); } } }, ic('trash'), 'Đặt lại'))));
-    root.appendChild(h('p.center.xs.muted.mt2', 'Pawlish · TOEIC Listening & Reading · dữ liệu lưu cục bộ trên trình duyệt'));
+      Sync.state.user ? null : row('Gửi tiến độ cho người kia', 'Khi hai người học trên hai máy', h('button.btn.secondary', { onclick: () => App.go('couple') }, ic('link'), 'Mở Cùng nhau')),
+      row('Học lại từ đầu (' + U.short(p.name) + ')', 'Xóa tiến độ của riêng ' + U.short(p.name) + ', giữ tên và mục tiêu', h('button.btn.secondary', { style: { color: 'var(--bad-d)' }, onclick: async () => { if (await FX.confirm('Xóa tiến độ của ' + U.short(p.name) + '?', Sync.state.user ? 'Việc xóa áp dụng cho mọi máy đang đồng bộ và không thể hoàn tác. Nên tải file sao lưu trước.' : Sync.enabled ? 'Chỉ xóa trên máy này. Khi đăng nhập đồng bộ, tiến độ đã lưu trên Google sẽ được tải về lại.' : 'Không thể hoàn tác. Nên tải file sao lưu trước.', 'Xóa tiến độ', 'Thôi')) { Store.resetProfile(p.id); ExamDB.clearRun(); FX.toast('Đã đặt lại'); App.refresh(); } } }, ic('trash'), 'Đặt lại'))));
+    root.appendChild(h('p.center.xs.muted.mt2', 'Pawlish · TOEIC Listening & Reading · ' + (Sync.enabled ? 'dữ liệu lưu trên máy, đồng bộ qua Google khi đăng nhập' : 'dữ liệu lưu cục bộ trên trình duyệt')));
+    return offSync;
   }
 });

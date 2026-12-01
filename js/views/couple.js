@@ -46,7 +46,7 @@ App.register('couple', {
       ['Phát âm TB', v => v.speak || null, 100],
       ['Tổng XP', v => v.xp || 0]
     ];
-    const cmp = h('div.card', h('div.card-h', h('h3', 'So tiến độ'), h('span.r.small.muted', [a, b].some(v => v.src === 'snap') ? 'Có dữ liệu từ link tiến độ' : 'Cùng máy này')),
+    const cmp = h('div.card', h('div.card-h', h('h3', 'So tiến độ'), h('span.r.small.muted', [a, b].some(v => v.src === 'snap') ? 'Có dữ liệu từ link tiến độ' : Sync.state.user ? 'Tự đồng bộ' : 'Cùng máy này')),
       h('div.cmp-row', { style: { paddingTop: 0 } }, h('div.a', h('b', U.short(a.name)), Art.avatar('meo', 'sm')), h('div.lbl'), h('div.b', Art.avatar('cho', 'sm'), h('b', U.short(b.name)))),
       rows.map(([k, f, mx]) => {
         const va = f(a), vb = f(b);
@@ -61,7 +61,7 @@ App.register('couple', {
     const sent = Store.db.notes.filter(n => n.from === me.id).sort((x, y) => y.at - x.at);
     const QUICK = ['Tối nay học 20 phút cùng nhau nhé?', 'Mình vừa làm xong một đề, tới lượt bạn đó', 'Nhớ ôn từ đến hạn hôm nay nhé', 'Cố lên, sắp chạm mục tiêu rồi', 'Cuối tuần làm đề rút gọn cùng nhau không?', 'Hôm nay mình học xong rồi, giữ chuỗi đôi nha'];
     const ta = h('textarea.textarea', { rows: 2, maxlength: 200, 'aria-label': 'Lời nhắn', placeholder: 'Viết lời nhắn cho ' + U.short(Store.get(oid).name) + '…' });
-    const sendNote = text => { if (!text.trim()) return; Store.addNote(text.trim()); FX.sfx.pop(); FX.toast(Store.db.me === oid || Store.view(oid).src === 'local' ? 'Đã gửi, ' + U.short(Store.get(oid).name) + ' sẽ thấy khi mở app' : 'Đã lưu. Lời nhắn đi kèm link tiến độ bên dưới'); App.refresh(); };
+    const sendNote = text => { if (!text.trim()) return; Store.addNote(text.trim()); FX.sfx.pop(); FX.toast(Sync.state.user || Store.db.me === oid || Store.view(oid).src === 'local' ? 'Đã gửi, ' + U.short(Store.get(oid).name) + ' sẽ thấy khi mở app' : 'Đã lưu. Lời nhắn đi kèm link tiến độ bên dưới'); App.refresh(); };
     const notes = h('div.card',
       h('div.card-h', h('h3', 'Lời nhắn'), h('span.r.small.muted', 'Động viên nhau mỗi ngày')),
       h('div.row.wrap', { style: { gap: '6px' } }, QUICK.map(q => h('button.chip-btn', { onclick: () => sendNote(q) }, q))),
@@ -72,7 +72,8 @@ App.register('couple', {
 
     const codeOut = h('div');
     const pasteInp = h('input.input', { 'aria-label': 'Link tiến độ', placeholder: 'Dán link tiến độ của ' + U.short(Store.get(oid).name) });
-    const sync = h('div.card',
+    const sync = Sync.state.user ? h('div.card',
+      h('div.card-h', h('span.tile-ic.sm', ic('repeat')), h('div', h('h3', 'Đang đồng bộ'), h('div.small.muted', 'Tiến độ và lời nhắn tự cập nhật giữa các máy đã đăng nhập Google.')))) : h('div.card',
       h('div.card-h', h('span.tile-ic.sm', ic('link')), h('div', h('h3', 'Học trên hai máy khác nhau?'), h('div.small.muted', 'Tiến độ lưu riêng trong trình duyệt mỗi máy. Gửi link cho nhau để cập nhật.'))),
       h('div.grid.g2',
         h('div.col', h('b', '1. Gửi tiến độ của ' + U.short(me.name)), h('p.small.muted', 'Tạo link rồi gửi qua Zalo hoặc Messenger. ' + U.short(Store.get(oid).name) + ' mở link là thấy tiến độ của bạn (kèm lời nhắn chưa gửi).'),
