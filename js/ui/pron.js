@@ -6,15 +6,14 @@ const Pron = (() => {
 
   function evaluate(target, rec, wave) {
     const tgt = Phon.tokenize(target);
-    const cands = U.uniq([rec.text, ...(rec.alts || [])].filter(Boolean));
     let best = null;
-    for (const alt of cands.length ? cands : ['']) {
+    for (const alt of [rec.text || '']) {
       const heard = Phon.tokenize(alt);
       const al = Phon.align(tgt, heard);
       const words = tgt.map(t => {
         const ks = al.keys.filter(k => k.own === t.i);
         if (!ks.length) return { d: t.d, i: t.i, st: 'skip', sc: 1, heard: '', keys: [] };
-        const sc = U.avg(ks.map(k => k.st === 'good' ? 1 : k.st === 'near' ? .35 + k.sim * .55 : k.st === 'wrong' ? k.sim * .3 : 0));
+        const sc = U.avg(ks.map(k => k.st === 'good' ? 1 : k.st === 'near' ? .25 + k.sim * .35 : k.st === 'wrong' ? k.sim * .25 : 0));
         const st = ks.some(k => k.st === 'miss') && ks.every(k => k.st === 'miss') ? 'miss' : ks.some(k => k.st === 'wrong') ? 'wrong' : ks.some(k => k.st === 'near') ? 'near' : ks.some(k => k.st === 'miss') ? 'near' : 'good';
         const heardW = ks.map(k => k.heard).filter(Boolean).join(' ');
         const errs = [];
@@ -23,9 +22,10 @@ const Pron = (() => {
       });
       const scored = words.filter(w => w.st !== 'skip');
       const said = scored.filter(w => w.st !== 'miss');
-      const acc = scored.length ? U.sum(scored.map(w => (w.st === 'miss' ? 0 : w.sc) * w.w)) / U.sum(scored.map(w => w.w)) : 0;
+      const extraN = al.extra.length;
+      const acc = scored.length ? U.sum(scored.map(w => (w.st === 'miss' ? 0 : w.sc) * w.w)) / (U.sum(scored.map(w => w.w)) + .5 * extraN) : 0;
       const comp = scored.length ? said.length / scored.length : 0;
-      const val = acc * .65 + comp * .35;
+      const val = acc;
       if (!best || val > best.val) best = { words, acc, comp, val, heardText: alt, extra: al.extra };
     }
     const nSaid = best.words.filter(w => w.st !== 'miss' && w.st !== 'skip').length;
@@ -41,10 +41,12 @@ const Pron = (() => {
       flu = U.clamp(rate - pen, 0, 1);
     }
     const accP = Math.round(best.acc * 100), compP = Math.round(best.comp * 100), fluP = flu != null ? Math.round(flu * 100) : null;
-    const overall = Math.round(fluP != null ? accP * .6 + compP * .25 + fluP * .15 : accP * .7 + compP * .3);
+    let overall = Math.round(fluP != null ? accP * .85 + fluP * .15 : accP);
     const errKeys = U.uniq(best.words.flatMap(w => w.errs || []));
-    const flawed = best.words.some(w => w.st === 'wrong' || w.st === 'miss');
-    return { target, words: best.words, heardText: best.heardText, extra: best.extra, acc: accP, comp: compP, flu: fluP, wpm, pauses, overall: rec.text ? (flawed ? Math.min(overall, 89) : overall) : 0, errKeys, single: best.words.length === 1 };
+    const bad = best.words.filter(w => w.st !== 'good' && w.st !== 'skip');
+    if (bad.some(w => w.w === 1)) overall = Math.min(overall, 89);
+    else if (bad.length || best.extra.length) overall = Math.min(overall, 94);
+    return { target, words: best.words, heardText: best.heardText, extra: best.extra, acc: accP, comp: compP, flu: fluP, wpm, pauses, overall: rec.text ? overall : 0, errKeys, single: best.words.length === 1 };
   }
   function verdict(s) {
     if (s >= 90) return ['good', 'Xuất sắc, rất giống người bản xứ'];
@@ -118,6 +120,8 @@ const Pron = (() => {
       actions);
   }
   const enabled = () => Speech.canListen() && Store.settings().speakOn !== false;
+  const keyCount = t => Phon.tokenize(t).reduce((s, x) => s + x.keys.length, 0);
+  const enough = target => { const n = keyCount(target); return t => keyCount(t) >= n; };
 
   function panel(target, opts = {}) {
     const box = h('div.pron');
@@ -144,7 +148,7 @@ const Pron = (() => {
       const words = target.split(/\s+/).length;
       try {
         rec = await Speech.listen({
-          record: true, continuous: words > 14, maxMs: Math.max(7000, words * 900 + 4000),
+          record: true, auto: true, continuous: words > 14, maxMs: Math.max(7000, words * 900 + 4000), enough: enough(target),
           onInterim: t => { interim.textContent = t; },
           onStream: st => { canvas.classList.remove('hidden'); stopMeter = Wave.meter(st, canvas); }
         });
@@ -206,8 +210,10 @@ const Pron = (() => {
         h('li', h('b', 'Phát âm: '), 'mỗi từ được so theo âm (ví dụ /θ/ trong three với /t/ trong tree). Từ máy nghe đúng được tô xanh, gần đúng tô vàng, sai tô đỏ, bị bỏ sót gạch xám.'),
         h('li', h('b', 'Đầy đủ: '), 'tỷ lệ từ trong câu được máy nghe thấy.'),
         h('li', h('b', 'Trôi chảy: '), 'trên máy tính, app ghi âm giọng bạn để đo tốc độ (từ/phút) và các chỗ ngắt dài bất thường.')),
+      h('p', 'Tổng điểm lấy theo điểm phát âm (từ bị bỏ sót tính 0, đọc thừa từ bị trừ điểm), cộng thêm 15% trôi chảy nếu đo được. Chỉ cần một từ nội dung chưa chuẩn là tổng điểm tối đa 89, để bạn không tưởng mình đã chuẩn khi vẫn còn lỗi. App chỉ chấm theo kết quả đầu tiên máy nghe được, không “chọn hộ” phương án đẹp hơn.'),
+      h('p', 'Trên máy tính, micro tự dừng khi bạn ngừng nói khoảng 1,5 giây (nhanh hơn nếu đã đọc hết câu), nên có thể ngập ngừng giữa câu mà không bị cắt.'),
       h('p', 'App còn nhận ra các lỗi người Việt hay gặp: nuốt âm cuối (/s/, /t/, /k/, -ed), /θ/ đọc thành /t/ hoặc /s/, /ʃ/ thành /s/, /v/ thành /b/, nguyên âm dài ngắn (ship – sheep)… và đưa mẹo sửa bằng tiếng Việt.'),
       h('div.callout.warn', ic('alert'), h('div', h('b', 'Giới hạn: '), 'AI nhận dạng có ngữ cảnh nên đôi khi “đoán đúng” dù bạn đọc chưa chuẩn, và chưa chấm được ngữ điệu, trọng âm câu. Hãy dùng điểm như thước đo tiến bộ, kết hợp nghe lại giọng mình và so với mẫu. Cần Internet và Chrome hoặc Edge.'))), { wide: true });
   }
-  return { evaluate, panel, modal, how, enabled, verdict, colorOf, tipFor };
+  return { evaluate, panel, modal, how, enabled, enough, verdict, colorOf, tipFor };
 })();

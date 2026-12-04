@@ -176,8 +176,11 @@ const Speech = (() => {
       r.lang = opts.lang || 'en-US';
       r.interimResults = true;
       r.maxAlternatives = 5;
-      r.continuous = !!opts.continuous;
-      let finals = [], alts = [], interim = '', err = null, conf = [];
+      const auto = !!opts.auto && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      r.continuous = !!opts.continuous || auto;
+      let finals = [], alts = [], interim = '', err = null, conf = [], quiet = null, wait = null, cap = null;
+      const halt = () => { if (rec === r) try { r.stop(); } catch (e) {} };
+      if (auto) wait = setTimeout(halt, 8000);
       r.onresult = e => {
         const now = Date.now();
         if (!firstAt) firstAt = now;
@@ -191,10 +194,13 @@ const Speech = (() => {
             if (e.results.length === 1) alts = [...res].map(a => a.transcript.trim());
           } else interim += res[0].transcript;
         }
-        opts.onInterim && opts.onInterim((finals.join(' ') + ' ' + interim).trim());
+        const said = (finals.join(' ') + ' ' + interim).trim();
+        opts.onInterim && opts.onInterim(said);
+        if (auto) { clearTimeout(wait); clearTimeout(quiet); quiet = setTimeout(halt, opts.enough && opts.enough(said) ? 700 : 1700); }
       };
       r.onerror = e => { err = e.error || 'error'; };
       r.onend = async () => {
+        clearTimeout(quiet); clearTimeout(wait); clearTimeout(cap);
         const secs = (Date.now() - t0) / 1000;
         let blob = null;
         if (mr) blob = await new Promise(res => {
@@ -209,7 +215,7 @@ const Speech = (() => {
       };
       try { r.start(); } catch (e) { if (mr && mr.state !== 'inactive') mr.stop(); return reject(e); }
       opts.onStart && opts.onStart();
-      if (opts.maxMs) setTimeout(() => { if (rec === r) try { r.stop(); } catch (e) {} }, opts.maxMs);
+      if (opts.maxMs) cap = setTimeout(halt, opts.maxMs);
     });
   }
   function stopListen() { try { rec && rec.stop(); } catch (e) {} }

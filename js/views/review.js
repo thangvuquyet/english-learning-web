@@ -44,7 +44,7 @@ App.register('review', {
       const prev = card ? SRS.preview(card) : { 1: 0, 2: 0, 3: 1, 4: 4 };
       const fl = h('div.flash', { onclick: flip },
         h('div.face', front(w), h('div.hint', 'Bấm thẻ hoặc phím cách để lật')),
-        h('div.face.back', h('div.row.wrap', { style: { justifyContent: 'center', gap: '12px' } }, h('div.q-word', { style: { fontSize: '30px' } }, w.w), UI.accentBtns(w.w)), h('div.ipa', w.ipa), h('div', { style: { fontSize: '18px', fontWeight: 650 } }, w.vi), w.ex ? h('div.ex', h('div.grow', UI.markEx(w.exRaw)), UI.audioBtn(w.ex, { size: 'sm' })) : null, w.fam.length ? h('div.fam', { style: { justifyContent: 'center' } }, w.fam.map(f => h('span', f.w, f.pos ? h('em', f.pos) : null))) : null));
+        h('div.face.back', h('div.row.wrap', { style: { justifyContent: 'center', gap: '12px' } }, h('div.q-word', { style: { fontSize: '30px' } }, w.w), UI.accentBtns(w.w), Pron.enabled() ? h('button.btn.ghost.sm', { onclick: e => { e.stopPropagation(); Pron.modal(w.w, { ipa: w.ipa, extra: w.ex, xp: false }); } }, ic('mic'), 'Đọc thử') : null), h('div.ipa', w.ipa), h('div', { style: { fontSize: '18px', fontWeight: 650 } }, w.vi), w.ex ? h('div.ex', h('div.grow', UI.markEx(w.exRaw)), UI.audioBtn(w.ex, { size: 'sm' })) : null, w.fam.length ? h('div.fam', { style: { justifyContent: 'center' } }, w.fam.map(f => h('span', f.w, f.pos ? h('em', f.pos) : null))) : null));
       const grades = h('div.grades', [[1, 'Quên'], [2, 'Khó'], [3, 'Nhớ'], [4, 'Dễ']].map(([g, t]) => h('button.grade.g' + g, { onclick: () => grade(g) }, t, h('small', U.fmtInterval(prev[g])))));
       grades.style.visibility = 'hidden';
       stage.append(h('div.flash-wrap', fl), grades);

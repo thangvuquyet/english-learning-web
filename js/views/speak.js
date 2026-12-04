@@ -113,7 +113,7 @@ const SpeakUI = (() => {
         status.textContent = 'Đến lượt bạn: nhại lại câu ' + (k + 1);
         FX.sfx.pop();
         let rec = null;
-        try { rec = await Speech.listen({ record: true, maxMs: 4000 + lines[k].text.split(' ').length * 700 }); } catch (e) { status.textContent = 'Không ghi âm được: ' + e.message; break; }
+        try { rec = await Speech.listen({ record: true, auto: true, enough: Pron.enough(lines[k].text), maxMs: 4000 + lines[k].text.split(' ').length * 700 }); } catch (e) { status.textContent = 'Không ghi âm được: ' + e.message; break; }
         if (!running) break;
         const wave = rec.blob ? await Wave.analyze(rec.blob) : null;
         const res = Pron.evaluate(lines[k].text, rec, wave);

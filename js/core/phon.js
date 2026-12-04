@@ -246,8 +246,12 @@ const Phon = (() => {
   function tokenize(text) {
     const disp = String(text).replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
     const out = [];
+    const SCALE = /^(thousand|million|billion|trillion)[.,!?;:]*$/i;
+    const MONEY = /^\$[\d,.]+$/;
     disp.forEach((d, i) => {
-      const keys = expandToken(d);
+      let keys = expandToken(d);
+      if (MONEY.test(d) && SCALE.test(disp[i + 1] || '')) keys = keys.filter(k => k !== 'dollars');
+      if (MONEY.test(disp[i - 1] || '') && SCALE.test(d)) keys = keys.concat(['dollars']);
       out.push({ d, keys, i });
     });
     return out;
